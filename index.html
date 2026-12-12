@@ -12,10 +12,10 @@ import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Pos Terakhir di Atas Awan</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-pos-awan.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Pos Terakhir di Atas Awan</h3><p id=s>Menyiapkan</p><canvas id=c width=1080 height=1920 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-pos-awan-hd.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
-const W=540,H=960,FPS=30,N=1350,DUR=N/FPS,t0=performance.now();
+const W=1080,H=1920,FPS=30,N=1350,DUR=N/FPS,t0=performance.now();
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
 const rand=mulberry32(20261213);
 const clamp=function(x,a,b){return Math.min(b,Math.max(a,x))};
@@ -404,12 +404,12 @@ sc.add(new THREE.Points(fireGeo,fireMat));
 // Caption overlay bawah + judul akhir.
 const overlay=new THREE.Scene();
 const overlayCam=new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,-10,10);
-const capCanvas=document.createElement('canvas');capCanvas.width=540;capCanvas.height=300;
+const capCanvas=document.createElement('canvas');capCanvas.width=1080;capCanvas.height=600;
 const capCtx=capCanvas.getContext('2d');
 const capTex=new THREE.CanvasTexture(capCanvas);capTex.colorSpace=THREE.SRGBColorSpace;
-const capMesh=new THREE.Mesh(new THREE.PlaneGeometry(540,300),
+const capMesh=new THREE.Mesh(new THREE.PlaneGeometry(1080,600),
 new THREE.MeshBasicMaterial({map:capTex,transparent:true,depthTest:false,depthWrite:false}));
-capMesh.position.set(0,-H/2+150,0);overlay.add(capMesh);
+capMesh.position.set(0,-H/2+300,0);overlay.add(capMesh);
 const captions=[
 [0,7,'Kantor pos ini ada di atas awan.'],
 [7,15,'Di puncak Gunung Taishan, Tiongkok. 1.545 meter di atas laut.'],
@@ -432,32 +432,32 @@ const key=text+'|'+Math.round(alpha*20)+'|'+Math.round(titleAlpha*20);
 if(key===capKey)return;
 capKey=key;
 const x=capCtx;
-x.clearRect(0,0,540,300);
+x.clearRect(0,0,1080,600);
 if(titleAlpha>0.01){
 x.globalAlpha=titleAlpha;
-x.font='bold 40px sans-serif';x.textAlign='center';x.textBaseline='middle';
-x.shadowColor='rgba(40,16,40,0.85)';x.shadowBlur=10;
+x.font='bold 80px sans-serif';x.textAlign='center';x.textBaseline='middle';
+x.shadowColor='rgba(40,16,40,0.85)';x.shadowBlur=20;
 x.fillStyle='#fff3da';
-x.fillText('Pos Terakhir di Atas Awan',270,44);
+x.fillText('Pos Terakhir di Atas Awan',540,88);
 x.shadowBlur=0;
 }
 if(alpha>0.01&&text){
 x.globalAlpha=alpha;
-x.font='bold 31px sans-serif';x.textAlign='center';x.textBaseline='middle';
+x.font='bold 62px sans-serif';x.textAlign='center';x.textBaseline='middle';
 const words=text.split(' '),lines=[];let line='';
 for(const w of words){
 const test=line?line+' '+w:w;
-if(x.measureText(test).width>452&&line){lines.push(line);line=w}else line=test;
+if(x.measureText(test).width>904&&line){lines.push(line);line=w}else line=test;
 }
 if(line)lines.push(line);
-const boxH=lines.length*42+34,boxY=300-boxH-26;
+const boxH=lines.length*84+68,boxY=600-boxH-52;
 x.fillStyle='rgba(24,14,34,0.62)';
 x.beginPath();
-if(x.roundRect)x.roundRect(30,boxY,480,boxH,18);else x.rect(30,boxY,480,boxH);
+if(x.roundRect)x.roundRect(60,boxY,960,boxH,36);else x.rect(60,boxY,960,boxH);
 x.fill();
 x.fillStyle='#ffffff';
-x.shadowColor='rgba(0,0,0,0.6)';x.shadowBlur=5;
-lines.forEach(function(ln,i){x.fillText(ln,270,boxY+boxH/2+(i-(lines.length-1)/2)*42)});
+x.shadowColor='rgba(0,0,0,0.6)';x.shadowBlur=10;
+lines.forEach(function(ln,i){x.fillText(ln,540,boxY+boxH/2+(i-(lines.length-1)/2)*84)});
 x.shadowBlur=0;
 }
 x.globalAlpha=1;
@@ -570,7 +570,7 @@ drawCaption(t);
 // Encoder WebCodecs + muxer MP4, pola pipeline skill.
 let cfg=null;
 for(const codec of['avc1.640028','avc1.4d4028','avc1.42001f']){
-const c={codec:codec,width:W,height:H,bitrate:5000000,framerate:FPS,latencyMode:'quality',avc:{format:'avc'}};
+const c={codec:codec,width:W,height:H,bitrate:12000000,framerate:FPS,latencyMode:'quality',avc:{format:'avc'}};
 const sup=await VideoEncoder.isConfigSupported(c);if(sup.supported){cfg=sup.config;break}}
 if(!cfg)throw new Error('Encoder H.264 tidak didukung');
 const mux=new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
