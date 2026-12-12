@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tes Three.js padang v2</title>
+<title>Tes Three.js padang v2.1</title>
 </head>
 <body>
 <script type="module">
@@ -12,7 +12,7 @@ import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Tes Three.js padang v2</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-padang-v2.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Tes Three.js padang v2.1</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-padang-v21.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
 const W=540,H=960,FPS=30,N=150,DUR=N/FPS,t0=performance.now();
@@ -74,11 +74,11 @@ geo.computeVertexNormals();
 const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x16280f}));
 ground.receiveShadow=true;sc.add(ground);
 })();
-// Rumput v2: 4500 bilah lebih lebar/pendek, rapat di foreground, satu draw call.
+// Rumput v2.1: 6000 bilah ramping runcing (lebar 37,5% v2), rapat, satu draw call.
 const grassTime={value:0};
 (function(){
 const blade=new THREE.BufferGeometry();
-blade.setAttribute('position',new THREE.Float32BufferAttribute([-0.08,0,0,0.08,0,0,0,0.42,0],3));
+blade.setAttribute('position',new THREE.Float32BufferAttribute([-0.03,0,0,0.03,0,0,0,0.5,0],3));
 blade.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
 const mat=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,emissive:0x1d4216});
 mat.onBeforeCompile=function(sh){
@@ -86,11 +86,11 @@ sh.uniforms.uTime=grassTime;
 sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',
 '#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed.x+=sin(uTime*2.4+instanceMatrix[3][0]*1.7+instanceMatrix[3][2]*2.3)*position.y*0.35;\n#endif');
 };
-const COUNT=4500,mesh=new THREE.InstancedMesh(blade,mat,COUNT);
+const COUNT=6000,mesh=new THREE.InstancedMesh(blade,mat,COUNT);
 const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
 for(let i=0;i<COUNT;i++){
 let x,z;
-if(i<3300){x=(rand()-0.5)*24+1;z=(rand()-0.5)*19+3;}
+if(i<4400){x=(rand()-0.5)*24+1;z=(rand()-0.5)*19+3;}
 else{const a=rand()*Math.PI*2,rad=8+Math.sqrt(rand())*18;x=Math.cos(a)*rad;z=Math.sin(a)*rad;}
 e.set(0,rand()*Math.PI,0);q.setFromEuler(e);
 const sc1=0.75+rand()*0.8;
@@ -102,19 +102,49 @@ mesh.instanceMatrix.needsUpdate=true;
 if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 sc.add(mesh);
 })();
-// Pohon v2: batang + tajuk 3 lapis kerucut bervariasi, tetap 2 draw call.
+// Pohon v2.1: batang + tajuk 3 lapis, dengan clearance jalur pesawat dan koridor pandang kamera.
 (function(){
 const COUNT=24;
 const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.14,1,6),new THREE.MeshLambertMaterial({color:0x7a5230}),COUNT);
 const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(0.9,1.7,8),new THREE.MeshLambertMaterial({flatShading:true,emissive:0x10260c}),COUNT*3);
 const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
+// Sampel jalur pesawat + posisi kamera sepanjang 5 detik untuk clearance pohon.
+const pathSamples=[];
+for(let si=0;si<=100;si++){
+const st=si/100*DUR,sth=Math.PI*2*st/DUR;
+pathSamples.push({
+px:2.4*Math.sin(2*sth),py:3.7+1.6*Math.sin(sth),pz:1.6*Math.cos(sth),
+cx:2.4*Math.sin(2*sth)*0.5+5.2,cy:3.1+0.5*Math.sin(sth),cz:1.6*Math.cos(sth)*0.4+7.6
+});
+}
+function treeClear(x,z,sc1){
+for(const sm of pathSamples){
+// Jarak horizontal ke kurva jalur pesawat minimal 2,2 satuan.
+const dx=x-sm.px,dz=z-sm.pz;
+if(dx*dx+dz*dz<2.2*2.2)return false;
+// Koridor pandang: pohon di dekat/balik pesawat sepanjang sinar kamera->pesawat
+// akan tampak menembus pesawat di layar, jadi ditolak juga.
+const vx=sm.px-sm.cx,vy=sm.py-sm.cy,vz=sm.pz-sm.cz;
+const vv=vx*vx+vy*vy+vz*vz;
+const wx=x-sm.cx,wy=(hill(x,z)+1.8*sc1)-sm.cy,wz=z-sm.cz;
+const proj=(wx*vx+wy*vy+wz*vz)/vv;
+if(proj>0.8){
+const qx=wx-vx*proj,qy=wy-vy*proj,qz=wz-vz*proj;
+const lim=1.5+0.9*sc1;
+if(qx*qx+qy*qy+qz*qz<lim*lim)return false;
+}
+}
+return true;
+}
 let placed=0,guard=0;
-while(placed<COUNT&&guard<500){
+while(placed<COUNT&&guard<4000){
 guard++;
 const a=rand()*Math.PI*2,rad=9+rand()*17;
 let x=Math.cos(a)*rad,z=Math.sin(a)*rad;
 if(Math.abs(x)<5&&z>3)x=(x<0?-1:1)*(5+rand()*3);
-const sc1=0.9+rand()*1.1,y=hill(x,z);
+const sc1=0.9+rand()*1.1;
+if(!treeClear(x,z,sc1))continue;
+const y=hill(x,z);
 e.set(0,rand()*Math.PI,0);q.setFromEuler(e);
 v.set(x,y+0.5*sc1,z);sv.set(sc1,sc1,sc1);m4.compose(v,q,sv);trunks.setMatrixAt(placed,m4);
 for(let layer=0;layer<3;layer++){
@@ -190,28 +220,44 @@ const th=Math.PI*2*t/DUR;
 out.set(2.4*Math.sin(2*th),3.7+1.6*Math.sin(th),1.6*Math.cos(th));
 return out;
 }
-// Jejak partikel putih memudar mengikuti riwayat jalur pesawat.
-const TRAIL=240,trailLife=1.1;
-const trailGeo=new THREE.BufferGeometry();
-const trailPos=new Float32Array(TRAIL*3),trailCol=new Float32Array(TRAIL*3),trailJit=[];
-for(let i=0;i<TRAIL;i++)trailJit.push([(rand()-0.5),(rand()-0.5),(rand()-0.5)]);
-trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3).setUsage(THREE.DynamicDrawUsage));
-trailGeo.setAttribute('color',new THREE.BufferAttribute(trailCol,3).setUsage(THREE.DynamicDrawUsage));
-const dotTex=(function(){
-const cnv=document.createElement('canvas');cnv.width=64;cnv.height=64;
-const ctx=cnv.getContext('2d');
-const gr=ctx.createRadialGradient(32,32,2,32,32,30);
-gr.addColorStop(0,'rgba(255,255,255,1)');
-gr.addColorStop(0.6,'rgba(255,255,255,0.55)');
-gr.addColorStop(1,'rgba(255,255,255,0)');
-ctx.fillStyle=gr;ctx.fillRect(0,0,64,64);
-return new THREE.CanvasTexture(cnv);
-})();
-const trail=new THREE.Points(trailGeo,new THREE.PointsMaterial({
-size:0.23,map:dotTex,vertexColors:true,transparent:true,opacity:0.6,
-depthWrite:false,sizeAttenuation:true,blending:THREE.AdditiveBlending
+// Jejak pita cahaya v2.1: ribbon strip mengikuti riwayat posisi pesawat,
+// lebar menyempit dan warna memudar ke belakang, blending aditif.
+const RIB=36,ribLife=1.0;
+const ribGeo=new THREE.BufferGeometry();
+const ribPos=new Float32Array(RIB*2*3),ribCol=new Float32Array(RIB*2*3),ribIdx=[];
+for(let i=0;i<RIB-1;i++){
+const a=i*2;
+ribIdx.push(a,a+1,a+2,a+1,a+3,a+2);
+}
+ribGeo.setIndex(ribIdx);
+ribGeo.setAttribute('position',new THREE.BufferAttribute(ribPos,3).setUsage(THREE.DynamicDrawUsage));
+ribGeo.setAttribute('color',new THREE.BufferAttribute(ribCol,3).setUsage(THREE.DynamicDrawUsage));
+const ribbon=new THREE.Mesh(ribGeo,new THREE.MeshBasicMaterial({
+vertexColors:true,transparent:true,opacity:0.55,side:THREE.DoubleSide,
+depthWrite:false,blending:THREE.AdditiveBlending,fog:false
 }));
-trail.frustumCulled=false;sc.add(trail);
+ribbon.frustumCulled=false;sc.add(ribbon);
+const _rp=new THREE.Vector3(),_rt=new THREE.Vector3(),_rs=new THREE.Vector3(),_rv=new THREE.Vector3();
+function updateRibbon(t){
+for(let i=0;i<RIB;i++){
+const frac=i/(RIB-1),age=frac*ribLife;
+planePos(t-age,_rp);
+planePos(t-age+0.02,_rt);
+_rt.sub(_rp);
+_rv.copy(cam.position).sub(_rp);
+_rs.crossVectors(_rt,_rv);
+if(_rs.lengthSq()<1e-6)_rs.set(0,1,0);else _rs.normalize();
+const wdt=0.17*(1-frac)+0.012;
+const cy=_rp.y-age*0.08;
+ribPos[i*6]=_rp.x-_rs.x*wdt;ribPos[i*6+1]=cy-_rs.y*wdt;ribPos[i*6+2]=_rp.z-_rs.z*wdt;
+ribPos[i*6+3]=_rp.x+_rs.x*wdt;ribPos[i*6+4]=cy+_rs.y*wdt;ribPos[i*6+5]=_rp.z+_rs.z*wdt;
+const fade=Math.pow(1-frac,1.6);
+ribCol[i*6]=fade;ribCol[i*6+1]=fade;ribCol[i*6+2]=fade;
+ribCol[i*6+3]=fade;ribCol[i*6+4]=fade;ribCol[i*6+5]=fade;
+}
+ribGeo.attributes.position.needsUpdate=true;
+ribGeo.attributes.color.needsUpdate=true;
+}
 const _p=new THREE.Vector3(),_next=new THREE.Vector3(),_prev=new THREE.Vector3(),_dA=new THREE.Vector3(),_dB=new THREE.Vector3(),_cross=new THREE.Vector3(),_white=new THREE.Color(0xffffff),_fade=new THREE.Color(0x1c3a52),_tc=new THREE.Color();
 const _dummy=new THREE.Object3D(),_targetQ=new THREE.Quaternion();let _hasQ=false;
 function updateScene(t){
@@ -231,21 +277,10 @@ _dummy.rotateZ(bank);
 _targetQ.copy(_dummy.quaternion);
 if(!_hasQ){plane.quaternion.copy(_targetQ);_hasQ=true;}
 else plane.quaternion.slerp(_targetQ,0.4);
-for(let i=0;i<TRAIL;i++){
-const ageFrac=((t/trailLife)+(i/TRAIL))%1,age=ageFrac*trailLife;
-planePos(t-age,_next);
-const spread=0.05+age*0.35,j=trailJit[i];
-trailPos[i*3]=_next.x+j[0]*spread;
-trailPos[i*3+1]=_next.y+j[1]*spread-age*0.22;
-trailPos[i*3+2]=_next.z+j[2]*spread;
-_tc.copy(_white).lerp(_fade,ageFrac);
-trailCol[i*3]=_tc.r;trailCol[i*3+1]=_tc.g;trailCol[i*3+2]=_tc.b;
-}
-trailGeo.attributes.position.needsUpdate=true;
-trailGeo.attributes.color.needsUpdate=true;
 const th=Math.PI*2*t/DUR;
 cam.position.set(_p.x*0.5+5.2,3.1+0.5*Math.sin(th),_p.z*0.4+7.6);
 cam.lookAt(_p.x,_p.y,_p.z);
+updateRibbon(t);
 }
 // Encoder WebCodecs + muxer MP4, pola sama seperti tes kubus.
 let cfg=null;
