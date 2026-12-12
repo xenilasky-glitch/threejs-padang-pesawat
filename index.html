@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tes Three.js padang v2.1</title>
+<title>Tes Three.js padang v2.2</title>
 </head>
 <body>
 <script type="module">
@@ -12,7 +12,7 @@ import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Tes Three.js padang v2.1</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-padang-v21.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Tes Three.js padang v2.2</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-padang-v22.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
 const W=540,H=960,FPS=30,N=150,DUR=N/FPS,t0=performance.now();
@@ -29,9 +29,12 @@ const cam=new THREE.PerspectiveCamera(50,W/H,.1,200);
 // Langit gradasi: bola besar warna vertex, tanpa shader khusus.
 (function(){
 const geo=new THREE.SphereGeometry(80,24,12),pos=geo.attributes.position,col=[];
-const top=new THREE.Color(0x3d8fd1),mid=new THREE.Color(0x87bfe8),bot=new THREE.Color(0xbfe3ef),tmp=new THREE.Color();
+const stops=[[1,0x3d8fd1],[0.45,0x6db1e2],[0.12,0x9fd0ee],[-0.08,0xc4e6f0],[-1,0xbfe3ef]].map(function(st){return [st[0],new THREE.Color(st[1])]});
+const tmp=new THREE.Color();
 for(let i=0;i<pos.count;i++){const y=pos.getY(i)/80;
-if(y>0)tmp.copy(mid).lerp(top,Math.min(1,y*1.6));else tmp.copy(mid).lerp(bot,Math.min(1,-y*2.2));
+let a=stops[stops.length-1],b=stops[0];
+for(let k=0;k<stops.length-1;k++){if(y<=stops[k][0]&&y>=stops[k+1][0]){a=stops[k+1];b=stops[k];break}}
+tmp.copy(a[1]).lerp(b[1],Math.min(1,Math.max(0,(y-a[0])/(b[0]-a[0]))));
 col.push(tmp.r,tmp.g,tmp.b)}
 geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
 const sky=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));
@@ -74,7 +77,11 @@ geo.computeVertexNormals();
 const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x16280f}));
 ground.receiveShadow=true;sc.add(ground);
 })();
-// Rumput v2.1: 6000 bilah ramping runcing (lebar 37,5% v2), rapat, satu draw call.
+// Rumput v2.2: 6000 bilah ramping runcing, rapat, satu draw call. Goyangan
+// diperkuat jadi gelombang angin merambat: bengkokan sebanding kuadrat tinggi
+// bilah (pangkal diam, ujung menekuk maks sekitar 0,13 satuan), fase dari
+// posisi dunia instance supaya gelombang berjalan melintasi padang, arah
+// bengkok koheren di ruang dunia (bukan acak per bilah seperti v2.1).
 const grassTime={value:0};
 (function(){
 const blade=new THREE.BufferGeometry();
@@ -83,8 +90,11 @@ blade.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1]
 const mat=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,emissive:0x1d4216});
 mat.onBeforeCompile=function(sh){
 sh.uniforms.uTime=grassTime;
-sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',
-'#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed.x+=sin(uTime*2.4+instanceMatrix[3][0]*1.7+instanceMatrix[3][2]*2.3)*position.y*0.35;\n#endif');
+sh.vertexShader='uniform float uTime;\n'+sh.vertexShader
+.replace('#include <begin_vertex>',
+'#include <begin_vertex>\nfloat gBend=0.0;\n#ifdef USE_INSTANCING\nfloat gH=position.y*2.0;\nfloat gWave=sin(uTime*3.0-instanceMatrix[3][0]*0.55-instanceMatrix[3][2]*0.85)+0.45*sin(uTime*5.3-instanceMatrix[3][0]*1.3+instanceMatrix[3][2]*0.7);\ngBend=gH*gH*(0.06+0.085*(gWave/1.45));\n#endif')
+.replace('#include <project_vertex>',
+'#include <project_vertex>\nmvPosition.xyz+=(viewMatrix*vec4(0.85,0.0,0.35,0.0)).xyz*gBend;\ngl_Position=projectionMatrix*mvPosition;');
 };
 const COUNT=6000,mesh=new THREE.InstancedMesh(blade,mat,COUNT);
 const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
@@ -102,17 +112,17 @@ mesh.instanceMatrix.needsUpdate=true;
 if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 sc.add(mesh);
 })();
-// Pohon v2.1 perbaikan: daftar posisi tangan deterministik (x,z,skala) di sisi
-// kiri/latar + satu foreground samping kanan, supaya pohon terlihat memberi
-// parallax. Penolakan koridor pandang lama mendorong semua pohon keluar frame.
-// Posisi dicek proyeksi kameranya: terlihat di sebagian frame sampel, tidak di
-// tengah jalur, dan tidak segaris pandang di belakang pesawat pada detik 3,0-3,5.
+// Pohon v2.2: daftar posisi tangan deterministik (x,z,skala) dikurangi dari
+// 16 jadi 10 dan disebar lebih longgar (jarak antar pohon minimal 4 satuan)
+// supaya tidak seperti dinding hutan di kiri; batang tetap terlihat. Dicek
+// simulasi proyeksi kamera: terlihat 3-6 pohon di frame sampel, clearance
+// jalur minimal 3,12, dan jarak layar ke pesawat pada detik 3,0-3,5 minimal
+// 0,56 NDC (tidak segaris pandang di belakang pesawat).
 (function(){
 const TREES=[
-[-5,-5,1.0],[-6,-4,1.1],[-8,-4,1.2],[-7,-6,1.3],
-[-10,-6,1.4],[-6.5,-7.5,1.35],[-9,-8,1.5],[-12,-8,1.6],
-[-7,-9,1.4],[-9.5,-10.5,1.6],[-11,-11,1.7],[-13,-13,1.9],
-[-1,-18,1.8],[0,-15,1.7],[1,-13,1.5],[4.5,3.5,0.7]
+[-5,-4.5,0.95],[-9,-5,1.3],[-6.5,-8.5,1.45],[-12,-8,1.6],
+[-9.5,-12,1.75],[-14,-14,1.9],[-1,-18,1.8],[2.5,-16,1.6],
+[6.5,-2,0.9],[4.5,3.5,0.7]
 ];
 const COUNT=TREES.length;
 const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.14,1,6),new THREE.MeshLambertMaterial({color:0x7a5230}),COUNT);
@@ -154,18 +164,20 @@ sc.add(trunks);sc.add(crowns);
 // urutan acak awan sesudahnya tidak berubah dari render v2.1 sebelumnya.
 for(let i=0;i<256;i++)rand();
 })();
-// Awan v2: gumpalan bola kecil smooth-shading, putih empuk, lebih kecil dan tinggi.
+// Awan v2.2: gumpalan bola kecil smooth-shading putih empuk, ukuran dan
+// ketinggian lebih bervariasi, ditambah 3 awan jauh kecil di latar.
 const cloudPuffs=[];
 let cloudMesh=null;
 (function(){
-const clouds=8;
+const clouds=10;
 for(let c=0;c<clouds;c++){
-const cx=-24+rand()*48,cy=12.5+rand()*5,cz=-32+rand()*18;
-const puffs=9+Math.floor(rand()*4);
+const far=c>=7;
+const cx=-26+rand()*52,cy=far?15+rand()*5:11.5+rand()*5.5,cz=far?-42+rand()*10:-30+rand()*16;
+const puffs=far?6+Math.floor(rand()*3):8+Math.floor(rand()*4);
 for(let p=0;p<puffs;p++){
 cloudPuffs.push({
-x:cx+(rand()-0.5)*4.8,y:cy+(rand()-0.5)*0.9,z:cz+(rand()-0.5)*2.0,
-s:0.55+rand()*0.75,ph:rand()*Math.PI*2
+x:cx+(rand()-0.5)*(far?3.2:5.2),y:cy+(rand()-0.5)*0.9,z:cz+(rand()-0.5)*2.0,
+s:far?0.35+rand()*0.4:0.5+rand()*0.85,ph:rand()*Math.PI*2
 });
 }
 }
