@@ -102,64 +102,57 @@ mesh.instanceMatrix.needsUpdate=true;
 if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 sc.add(mesh);
 })();
-// Pohon v2.1: batang + tajuk 3 lapis, dengan clearance jalur pesawat dan koridor pandang kamera.
+// Pohon v2.1 perbaikan: daftar posisi tangan deterministik (x,z,skala) di sisi
+// kiri/latar + satu foreground samping kanan, supaya pohon terlihat memberi
+// parallax. Penolakan koridor pandang lama mendorong semua pohon keluar frame.
+// Posisi dicek proyeksi kameranya: terlihat di sebagian frame sampel, tidak di
+// tengah jalur, dan tidak segaris pandang di belakang pesawat pada detik 3,0-3,5.
 (function(){
-const COUNT=24;
+const TREES=[
+[-5,-5,1.0],[-6,-4,1.1],[-8,-4,1.2],[-7,-6,1.3],
+[-10,-6,1.4],[-6.5,-7.5,1.35],[-9,-8,1.5],[-12,-8,1.6],
+[-7,-9,1.4],[-9.5,-10.5,1.6],[-11,-11,1.7],[-13,-13,1.9],
+[-1,-18,1.8],[0,-15,1.7],[1,-13,1.5],[4.5,3.5,0.7]
+];
+const COUNT=TREES.length;
 const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.14,1,6),new THREE.MeshLambertMaterial({color:0x7a5230}),COUNT);
 const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(0.9,1.7,8),new THREE.MeshLambertMaterial({flatShading:true,emissive:0x10260c}),COUNT*3);
 const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
-// Sampel jalur pesawat + posisi kamera sepanjang 5 detik untuk clearance pohon.
+// Pengaman clearance: jarak horizontal ke kurva jalur pesawat minimal 2,2.
 const pathSamples=[];
 for(let si=0;si<=100;si++){
-const st=si/100*DUR,sth=Math.PI*2*st/DUR;
-pathSamples.push({
-px:2.4*Math.sin(2*sth),py:3.7+1.6*Math.sin(sth),pz:1.6*Math.cos(sth),
-cx:2.4*Math.sin(2*sth)*0.5+5.2,cy:3.1+0.5*Math.sin(sth),cz:1.6*Math.cos(sth)*0.4+7.6
-});
+const sth=Math.PI*2*(si/100*DUR)/DUR;
+pathSamples.push([2.4*Math.sin(2*sth),1.6*Math.cos(sth)]);
 }
-function treeClear(x,z,sc1){
+let placed=0;
+for(let i=0;i<COUNT;i++){
+const x=TREES[i][0],z=TREES[i][1],sc1=TREES[i][2];
+let ok=true;
 for(const sm of pathSamples){
-// Jarak horizontal ke kurva jalur pesawat minimal 2,2 satuan.
-const dx=x-sm.px,dz=z-sm.pz;
-if(dx*dx+dz*dz<2.2*2.2)return false;
-// Koridor pandang: pohon di dekat/balik pesawat sepanjang sinar kamera->pesawat
-// akan tampak menembus pesawat di layar, jadi ditolak juga.
-const vx=sm.px-sm.cx,vy=sm.py-sm.cy,vz=sm.pz-sm.cz;
-const vv=vx*vx+vy*vy+vz*vz;
-const wx=x-sm.cx,wy=(hill(x,z)+1.8*sc1)-sm.cy,wz=z-sm.cz;
-const proj=(wx*vx+wy*vy+wz*vz)/vv;
-if(proj>0.8){
-const qx=wx-vx*proj,qy=wy-vy*proj,qz=wz-vz*proj;
-const lim=1.5+0.9*sc1;
-if(qx*qx+qy*qy+qz*qz<lim*lim)return false;
+const dx=x-sm[0],dz=z-sm[1];
+if(dx*dx+dz*dz<2.2*2.2){ok=false;break}
 }
-}
-return true;
-}
-let placed=0,guard=0;
-while(placed<COUNT&&guard<4000){
-guard++;
-const a=rand()*Math.PI*2,rad=9+rand()*17;
-let x=Math.cos(a)*rad,z=Math.sin(a)*rad;
-if(Math.abs(x)<5&&z>3)x=(x<0?-1:1)*(5+rand()*3);
-const sc1=0.9+rand()*1.1;
-if(!treeClear(x,z,sc1))continue;
+if(!ok)continue;
 const y=hill(x,z);
-e.set(0,rand()*Math.PI,0);q.setFromEuler(e);
+e.set(0,i*2.399,0);q.setFromEuler(e);
 v.set(x,y+0.5*sc1,z);sv.set(sc1,sc1,sc1);m4.compose(v,q,sv);trunks.setMatrixAt(placed,m4);
 for(let layer=0;layer<3;layer++){
 const ls=sc1*(1-layer*0.27);
 v.set(x,y+(1.55+layer*0.78)*sc1,z);sv.set(ls,ls,ls);m4.compose(v,q,sv);
 crowns.setMatrixAt(placed*3+layer,m4);
-col.setHSL(0.29+rand()*0.05,0.5,0.27+layer*0.045+rand()*0.09);
+col.setHSL(0.29+((i*37+layer*13)%10)*0.005,0.5,0.27+layer*0.045+((i*17+layer*29)%10)*0.009);
 crowns.setColorAt(placed*3+layer,col);
 }
 placed++;
 }
+trunks.count=placed;crowns.count=placed*3;
 trunks.castShadow=true;crowns.castShadow=true;
 trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
 if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;
 sc.add(trunks);sc.add(crowns);
+// Buang 256 angka acak yang dulu dipakai penempatan pohon acak, supaya
+// urutan acak awan sesudahnya tidak berubah dari render v2.1 sebelumnya.
+for(let i=0;i<256;i++)rand();
 })();
 // Awan v2: gumpalan bola kecil smooth-shading, putih empuk, lebih kecil dan tinggi.
 const cloudPuffs=[];
@@ -222,7 +215,7 @@ return out;
 }
 // Jejak pita cahaya v2.1: ribbon strip mengikuti riwayat posisi pesawat,
 // lebar menyempit dan warna memudar ke belakang, blending aditif.
-const RIB=36,ribLife=1.0;
+const RIB=36,ribLife=0.9;
 const ribGeo=new THREE.BufferGeometry();
 const ribPos=new Float32Array(RIB*2*3),ribCol=new Float32Array(RIB*2*3),ribIdx=[];
 for(let i=0;i<RIB-1;i++){
@@ -233,7 +226,7 @@ ribGeo.setIndex(ribIdx);
 ribGeo.setAttribute('position',new THREE.BufferAttribute(ribPos,3).setUsage(THREE.DynamicDrawUsage));
 ribGeo.setAttribute('color',new THREE.BufferAttribute(ribCol,3).setUsage(THREE.DynamicDrawUsage));
 const ribbon=new THREE.Mesh(ribGeo,new THREE.MeshBasicMaterial({
-vertexColors:true,transparent:true,opacity:0.55,side:THREE.DoubleSide,
+vertexColors:true,transparent:true,opacity:0.5,side:THREE.DoubleSide,
 depthWrite:false,blending:THREE.AdditiveBlending,fog:false
 }));
 ribbon.frustumCulled=false;sc.add(ribbon);
@@ -247,11 +240,11 @@ _rt.sub(_rp);
 _rv.copy(cam.position).sub(_rp);
 _rs.crossVectors(_rt,_rv);
 if(_rs.lengthSq()<1e-6)_rs.set(0,1,0);else _rs.normalize();
-const wdt=0.17*(1-frac)+0.012;
+const wdt=0.09*(1-frac)+0.008;
 const cy=_rp.y-age*0.08;
 ribPos[i*6]=_rp.x-_rs.x*wdt;ribPos[i*6+1]=cy-_rs.y*wdt;ribPos[i*6+2]=_rp.z-_rs.z*wdt;
 ribPos[i*6+3]=_rp.x+_rs.x*wdt;ribPos[i*6+4]=cy+_rs.y*wdt;ribPos[i*6+5]=_rp.z+_rs.z*wdt;
-const fade=Math.pow(1-frac,1.6);
+const fade=Math.pow(1-frac,2.4)*0.8;
 ribCol[i*6]=fade;ribCol[i*6+1]=fade;ribCol[i*6+2]=fade;
 ribCol[i*6+3]=fade;ribCol[i*6+4]=fade;ribCol[i*6+5]=fade;
 }
