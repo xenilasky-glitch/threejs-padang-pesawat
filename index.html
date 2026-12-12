@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tes Three.js padang v1</title>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
+import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
+(async()=>{
+document.title='TES JALAN';
+document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
+document.body.innerHTML='<h3>Tes Three.js padang v1</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-padang-v1.mp4 style="color:#7f7"></a>';
+const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
+try{
+const W=540,H=960,FPS=30,N=150,DUR=N/FPS,t0=performance.now();
+// Acak deterministik: seed tetap supaya render ulang selalu sama.
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+const rand=mulberry32(20261212);
+const rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
+rd.setSize(W,H,false);rd.setPixelRatio(1);rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
+const gl=rd.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info');
+const gpu=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'tidak diketahui';
+const sc=new THREE.Scene();
+sc.fog=new THREE.Fog(0xcfe8f7,18,55);
+const cam=new THREE.PerspectiveCamera(50,W/H,.1,200);
+// Langit gradasi: bola besar warna vertex, tanpa shader khusus.
+(function(){
+const geo=new THREE.SphereGeometry(80,24,12),pos=geo.attributes.position,col=[];
+const top=new THREE.Color(0x3d8fd1),mid=new THREE.Color(0x87bfe8),bot=new THREE.Color(0xe8f5fc),tmp=new THREE.Color();
+for(let i=0;i<pos.count;i++){const y=pos.getY(i)/80;
+if(y>0)tmp.copy(mid).lerp(top,Math.min(1,y*1.6));else tmp.copy(mid).lerp(bot,Math.min(1,-y*2.2));
+col.push(tmp.r,tmp.g,tmp.b)}
+geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+const sky=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));
+sc.add(sky);
+})();
+sc.add(new THREE.HemisphereLight(0xffffff,0x4a7a3d,.95));
+const sun=new THREE.DirectionalLight(0xfff2d8,2.1);
+sun.position.set(8,14,6);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-13;sun.shadow.camera.right=13;
+sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;
+sun.shadow.camera.near=1;sun.shadow.camera.far=35;
+sun.shadow.bias=-0.0005;
+sun.target.position.set(0,2,0);sc.add(sun);sc.add(sun.target);
+// Tinggi bukit lembut, dipakai tanah, rumput, dan pohon supaya menempel.
+function hill(x,z){
+const d=Math.sqrt(x*x+z*z),k=Math.min(1,Math.max(0,(d-4)/14));
+return k*(0.55*Math.sin(x*0.16)*Math.cos(z*0.13)+0.4*Math.sin(z*0.2+1.3)+0.25*Math.sin((x+z)*0.09));
+}
+// Tanah berbukit dengan warna vertex hijau bervariasi.
+(function(){
+const geo=new THREE.PlaneGeometry(80,80,48,48);
+geo.rotateX(-Math.PI/2);
+const pos=geo.attributes.position,col=[];
+const cA=new THREE.Color(0x4c9440),cB=new THREE.Color(0x74b957),cC=new THREE.Color(0x9ccb6b),tmp=new THREE.Color();
+for(let i=0;i<pos.count;i++){
+const x=pos.getX(i),z=pos.getZ(i),y=hill(x,z);
+pos.setY(i,y);
+const n=0.5+0.5*Math.sin(x*1.7+z*2.3)*Math.sin(x*0.6-z*1.1);
+tmp.copy(cA).lerp(cB,n).lerp(cC,Math.max(0,Math.min(1,y*0.7)));
+col.push(tmp.r,tmp.g,tmp.b);
+}
+geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+geo.computeVertexNormals();
+const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));
+ground.receiveShadow=true;sc.add(ground);
+})();
+// Rumput: 2500 bilah segitiga satu InstancedMesh, goyang lewat shader murah.
+const grassTime={value:0};
+(function(){
+const blade=new THREE.BufferGeometry();
+blade.setAttribute('position',new THREE.Float32BufferAttribute([-0.055,0,0,0.055,0,0,0,0.5,0],3));
+blade.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
+const mat=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});
+mat.onBeforeCompile=function(sh){
+sh.uniforms.uTime=grassTime;
+sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+'#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed.x+=sin(uTime*2.4+instanceMatrix[3][0]*1.7+instanceMatrix[3][2]*2.3)*position.y*0.35;\n#endif');
+};
+const COUNT=2500,mesh=new THREE.InstancedMesh(blade,mat,COUNT);
+const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
+for(let i=0;i<COUNT;i++){
+const a=rand()*Math.PI*2,rad=Math.sqrt(rand())*24;
+const x=Math.cos(a)*rad,z=Math.sin(a)*rad;
+e.set(0,rand()*Math.PI,0);q.setFromEuler(e);
+const sc1=0.75+rand()*0.8;
+v.set(x,hill(x,z)-0.02,z);sv.set(sc1,sc1*(0.8+rand()*0.7),sc1);
+m4.compose(v,q,sv);mesh.setMatrixAt(i,m4);
+col.setHSL(0.29+rand()*0.05,0.55,0.3+rand()*0.18);mesh.setColorAt(i,col);
+}
+mesh.instanceMatrix.needsUpdate=true;
+if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+sc.add(mesh);
+})();
+// Pohon sederhana: batang + tajuk kerucut, masing-masing satu InstancedMesh.
+(function(){
+const COUNT=24;
+const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.14,1,6),new THREE.MeshLambertMaterial({color:0x7a5230}),COUNT);
+const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(0.85,2.1,7),new THREE.MeshLambertMaterial({flatShading:true}),COUNT);
+const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
+let placed=0,guard=0;
+while(placed<COUNT&&guard<500){
+guard++;
+const a=rand()*Math.PI*2,rad=9+rand()*17;
+let x=Math.cos(a)*rad,z=Math.sin(a)*rad;
+if(Math.abs(x)<5&&z>3)x=(x<0?-1:1)*(5+rand()*3);
+const sc1=0.9+rand()*1.1,y=hill(x,z);
+e.set(0,rand()*Math.PI,0);q.setFromEuler(e);
+v.set(x,y+0.5*sc1,z);sv.set(sc1,sc1,sc1);m4.compose(v,q,sv);trunks.setMatrixAt(placed,m4);
+v.set(x,y+(1+1.05)*sc1,z);m4.compose(v,q,sv);crowns.setMatrixAt(placed,m4);
+col.setHSL(0.3+rand()*0.04,0.5,0.26+rand()*0.12);crowns.setColorAt(placed,col);
+placed++;
+}
+trunks.castShadow=true;crowns.castShadow=true;
+trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
+if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;
+sc.add(trunks);sc.add(crowns);
+})();
+// Awan bervolume: gumpalan bola low-poly flat-shading, satu InstancedMesh.
+const cloudPuffs=[];
+let cloudMesh=null;
+(function(){
+const clouds=9;
+for(let c=0;c<clouds;c++){
+const cx=-22+rand()*44,cy=10+rand()*6,cz=-26+rand()*20;
+const puffs=6+Math.floor(rand()*3);
+for(let p=0;p<puffs;p++){
+cloudPuffs.push({
+x:cx+(rand()-0.5)*4.4,y:cy+(rand()-0.5)*1.1,z:cz+(rand()-0.5)*2.2,
+s:0.9+rand()*1.5,ph:rand()*Math.PI*2
+});
+}
+}
+const geo=new THREE.SphereGeometry(1,7,5);
+const mat=new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,emissive:0x666666});
+cloudMesh=new THREE.InstancedMesh(geo,mat,cloudPuffs.length);
+cloudMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+sc.add(cloudMesh);
+})();
+const _m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_v=new THREE.Vector3(),_sv=new THREE.Vector3();
+function updateClouds(t){
+for(let i=0;i<cloudPuffs.length;i++){
+const p=cloudPuffs[i];
+_v.set(p.x+Math.sin(t*0.12+p.ph)*0.8+t*0.25,p.y,p.z);
+_sv.set(p.s*1.35,p.s*0.62,p.s);
+_m4.compose(_v,_q,_sv);cloudMesh.setMatrixAt(i,_m4);
+}
+cloudMesh.instanceMatrix.needsUpdate=true;
+}
+// Pesawat kertas: segitiga-segitiga putih berlipatan, hidung ke +Z.
+const plane=(function(){
+const N=[0,0,1.0],M=[0,0.22,-0.6],L=[-1.1,0.2,-0.85],R=[1.1,0.2,-0.85],K=[0,-0.38,-0.75],T=[0,0.05,-0.7];
+const tris=[
+[N,M,L,0xffffff],[N,R,M,0xf2f2f2],
+[N,L,K,0xdcdcdc],[N,K,R,0xe8e8e8],
+[M,T,L,0xe2e2e2],[M,R,T,0xffffff],
+[T,K,L,0xc9c9c9],[T,R,K,0xd4d4d4]
+];
+const pos=[],col=[],c=new THREE.Color();
+for(const tr of tris){
+c.setHex(tr[3]);
+for(let i=0;i<3;i++){pos.push(tr[i][0],tr[i][1],tr[i][2]);col.push(c.r,c.g,c.b)}
+}
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+geo.computeVertexNormals();
+const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,flatShading:true}));
+mesh.scale.setScalar(0.55);mesh.castShadow=true;sc.add(mesh);
+return mesh;
+})();
+// Jalur terbang loop-the-loop: fungsi murni dari waktu.
+function planePos(t,out){
+const th=Math.PI*2*t/DUR;
+out.set(2.4*Math.sin(2*th),3.7+1.6*Math.sin(th),1.6*Math.cos(th));
+return out;
+}
+// Jejak partikel putih memudar mengikuti riwayat jalur pesawat.
+const TRAIL=240,trailLife=1.1;
+const trailGeo=new THREE.BufferGeometry();
+const trailPos=new Float32Array(TRAIL*3),trailCol=new Float32Array(TRAIL*3),trailJit=[];
+for(let i=0;i<TRAIL;i++)trailJit.push([(rand()-0.5),(rand()-0.5),(rand()-0.5)]);
+trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3).setUsage(THREE.DynamicDrawUsage));
+trailGeo.setAttribute('color',new THREE.BufferAttribute(trailCol,3).setUsage(THREE.DynamicDrawUsage));
+const dotTex=(function(){
+const cnv=document.createElement('canvas');cnv.width=64;cnv.height=64;
+const ctx=cnv.getContext('2d');
+const gr=ctx.createRadialGradient(32,32,2,32,32,30);
+gr.addColorStop(0,'rgba(255,255,255,1)');
+gr.addColorStop(0.6,'rgba(255,255,255,0.55)');
+gr.addColorStop(1,'rgba(255,255,255,0)');
+ctx.fillStyle=gr;ctx.fillRect(0,0,64,64);
+return new THREE.CanvasTexture(cnv);
+})();
+const trail=new THREE.Points(trailGeo,new THREE.PointsMaterial({
+size:0.17,map:dotTex,vertexColors:true,transparent:true,opacity:0.85,
+depthWrite:false,sizeAttenuation:true
+}));
+trail.frustumCulled=false;sc.add(trail);
+const _p=new THREE.Vector3(),_next=new THREE.Vector3(),_white=new THREE.Color(0xffffff),_fade=new THREE.Color(0x9fd0ee),_tc=new THREE.Color();
+function updateScene(t){
+grassTime.value=t;
+updateClouds(t);
+planePos(t,_p);
+plane.position.copy(_p);
+planePos(t+1/FPS,_next);
+plane.lookAt(_next);
+plane.rotateZ(0.55*Math.sin(Math.PI*2*t/DUR));
+for(let i=0;i<TRAIL;i++){
+const ageFrac=((t/trailLife)+(i/TRAIL))%1,age=ageFrac*trailLife;
+planePos(t-age,_next);
+const spread=0.05+age*0.35,j=trailJit[i];
+trailPos[i*3]=_next.x+j[0]*spread;
+trailPos[i*3+1]=_next.y+j[1]*spread-age*0.22;
+trailPos[i*3+2]=_next.z+j[2]*spread;
+_tc.copy(_white).lerp(_fade,ageFrac);
+trailCol[i*3]=_tc.r;trailCol[i*3+1]=_tc.g;trailCol[i*3+2]=_tc.b;
+}
+trailGeo.attributes.position.needsUpdate=true;
+trailGeo.attributes.color.needsUpdate=true;
+const th=Math.PI*2*t/DUR;
+cam.position.set(_p.x*0.5+5.2,3.1+0.5*Math.sin(th),_p.z*0.4+7.6);
+cam.lookAt(_p.x,_p.y,_p.z);
+}
+// Encoder WebCodecs + muxer MP4, pola sama seperti tes kubus.
+let cfg=null;
+for(const codec of['avc1.640028','avc1.4d4028','avc1.42001f']){
+const c={codec:codec,width:W,height:H,bitrate:4000000,framerate:FPS,latencyMode:'quality',avc:{format:'avc'}};
+const sup=await VideoEncoder.isConfigSupported(c);if(sup.supported){cfg=sup.config;break}}
+if(!cfg)throw new Error('Encoder H.264 tidak didukung');
+const mux=new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
+let chunks=0,err=null;
+const enc=new VideoEncoder({output:(ch,m)=>{chunks++;mux.addVideoChunk(ch,m)},error:e=>err=e});
+enc.configure(cfg);
+const ms=[];
+for(let i=0;i<N;i++){const t=i/FPS,st=performance.now();
+updateScene(t);
+rd.render(sc,cam);
+while(enc.encodeQueueSize>4)await new Promise(x=>setTimeout(x,5));
+const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});
+enc.encode(f,{keyFrame:i===0});f.close();ms.push(performance.now()-st);
+s.textContent='Frame '+(i+1)+'/'+N;if(err)throw err}
+await enc.flush();enc.close();if(err)throw err;mux.finalize();
+const blob=new Blob([mux.target.buffer],{type:'video/mp4'}),url=URL.createObjectURL(blob);
+const v=document.getElementById('v');v.src=url;
+await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('MP4 tidak bisa dimuat'));setTimeout(()=>rej(new Error('Timeout metadata')),10000)});
+const d=document.getElementById('d');d.href=url;d.textContent='Unduh MP4';
+const out={ok:chunks===N&&v.videoWidth===W&&v.videoHeight===H,gpu:gpu,secureContext:window.isSecureContext,encoderCodec:cfg.codec,framesRendered:N,framesTarget:N,chunksEncoded:chunks,avgMsPerFrame:Math.round(ms.reduce((a,b)=>a+b,0)/N*10)/10,maxMsPerFrame:Math.round(Math.max.apply(null,ms)*10)/10,totalMs:Math.round(performance.now()-t0),mp4Bytes:blob.size,videoWidth:v.videoWidth,videoHeight:v.videoHeight,videoDurationSec:v.duration};
+r.textContent=JSON.stringify(out,null,2);
+document.title=out.ok?'TES BERHASIL':'TES TIDAK LOLOS';
+s.textContent=out.ok?'BERHASIL: '+N+' frame jadi MP4 '+Math.round(blob.size/1024)+' KB':'Selesai tapi tidak lolos';
+d.click();
+}catch(e){document.title='TES GAGAL';s.textContent='GAGAL: '+e.message;r.textContent=String(e.stack||e)}
+})();
+</script>
+</body>
+</html>
