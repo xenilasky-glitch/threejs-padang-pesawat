@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Tes Three.js menara v6</title></head><body>
+<html lang="id"><head><meta charset="utf-8"><title>Kenapa Temanmu Tidak Pernah Mengembalikan Uang</title></head><body>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Tes Three.js menara v6</h3><p id=s>Menyiapkan</p><canvas id=c width=1080 height=1920 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-menara-v6.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Kenapa Temanmu Tidak Pernah Mengembalikan Uang</h3><p id=s>Menyiapkan</p><canvas id=c width=1080 height=1920 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-utang.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
 const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
 const M=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs');
-const W=1080,H=1920,FPS=30,N=360,DUR=N/FPS,t0=performance.now();
+const W=1080,H=1920,FPS=30,N=1200,DUR=N/FPS,t0=performance.now();
 // Acak deterministik: seed tetap supaya render ulang selalu sama.
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
 const rand=mulberry32(20261212);
@@ -458,40 +458,254 @@ const geo=new THREE.BufferGeometry();
 geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
 sc.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x22303e})));
 })();
-// Label kiri atas seperti referensi: lingkaran oranye nomor 3 + teks,
-// dirender sebagai overlay ortografis supaya ikut terekam di MP4.
+// ===== Cerita absurd utang: aktor & properti =====
+function mat(c,e){return new THREE.MeshLambertMaterial({color:c,emissive:e||0x000000})}
+// Panggung atap depan tempat dua karakter berdiri.
+(function(){
+const slab=new THREE.Mesh(new THREE.BoxGeometry(13,0.7,5),mat(0x8a4a32));
+slab.position.set(0,4.2,13);slab.castShadow=true;slab.receiveShadow=true;sc.add(slab);
+const lip=new THREE.Mesh(new THREE.BoxGeometry(13.4,0.35,5.4),mat(0x6b3423));
+lip.position.set(0,4.65,13);sc.add(lip);
+})();
+// Karakter kapsul: badan, kepala, mata, senyum. Warna bisa diganti (ninja).
+function makeChar(bodyCol){
+const g=new THREE.Group();
+const bodyMat=mat(bodyCol),skinMat=mat(0xf2c79b);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.85,1.1,6,14),bodyMat);
+body.position.y=1.35;body.castShadow=true;g.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(0.72,18,14),skinMat);
+head.position.y=3.15;head.castShadow=true;g.add(head);
+const eyeMat=mat(0x1a1a1a);
+for(const sx of[-0.26,0.26]){
+const eye=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),eyeMat);
+eye.position.set(sx,3.28,0.66);g.add(eye);
+}
+const smile=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.055,6,14,Math.PI),eyeMat);
+smile.position.set(0,2.98,0.64);smile.rotation.z=Math.PI;g.add(smile);
+const armL=new THREE.Mesh(new THREE.CapsuleGeometry(0.24,0.8,4,10),bodyMat);
+armL.position.set(-1.05,1.7,0);armL.rotation.z=0.7;g.add(armL);
+const armR=armL.clone();armR.position.x=1.05;armR.rotation.z=-0.7;g.add(armR);
+g.userData={bodyMat:bodyMat,skinMat:skinMat,armL:armL,armR:armR,head:head};
+sc.add(g);return g;
+}
+const penagih=makeChar(0x2b6fd4);
+const teman=makeChar(0xf07d18);
+// Koin emas raksasa bertuliskan Rp.
+const coin=new THREE.Group();
+(function(){
+const gold=new THREE.MeshStandardMaterial({color:0xf5b921,metalness:0.65,roughness:0.3,emissive:0x4a2c00});
+const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,0.38,36),gold);
+disc.rotation.x=Math.PI/2;disc.castShadow=true;coin.add(disc);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(2.3,0.17,10,40),gold);
+coin.add(rim);
+const c=document.createElement('canvas');c.width=c.height=256;
+const x=c.getContext('2d');
+x.fillStyle='#8a5a00';x.font='bold 110px sans-serif';
+x.textAlign='center';x.textBaseline='middle';x.fillText('Rp',128,134);
+const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+for(const sz of[0.21,-0.21]){
+const face=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),
+new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+face.position.z=sz;if(sz<0)face.rotation.y=Math.PI;coin.add(face);
+}
+coin.position.set(0,13.5,7);sc.add(coin);
+})();
+// Motor sederhana berkilau + pengendara (teman dipindah ke sini saat adegan motor).
+const motor=new THREE.Group();
+(function(){
+const chrome=new THREE.MeshStandardMaterial({color:0xdfe8f2,metalness:0.9,roughness:0.15});
+const red=new THREE.MeshStandardMaterial({color:0xd42b2b,metalness:0.5,roughness:0.25,emissive:0x330000});
+for(const wx of[-1.7,1.7]){
+const wheel=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.28,10,22),mat(0x1c1c1c));
+wheel.position.set(wx,0.85,0);wheel.castShadow=true;motor.add(wheel);
+const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.3,12),chrome);
+hub.rotation.x=Math.PI/2;hub.position.set(wx,0.85,0);motor.add(hub);
+}
+const tank=new THREE.Mesh(new THREE.SphereGeometry(0.95,16,12),red);
+tank.scale.set(1.5,0.75,0.8);tank.position.set(0.2,1.95,0);tank.castShadow=true;motor.add(tank);
+const seat=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.35,0.85),mat(0x2a2a2a));
+seat.position.set(-1.0,2.05,0);motor.add(seat);
+const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,1.5,8),chrome);
+bar.rotation.x=Math.PI/2;bar.position.set(1.75,2.7,0);motor.add(bar);
+const fork=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,2.1,8),chrome);
+fork.position.set(1.7,1.8,0);fork.rotation.z=0.35;motor.add(fork);
+const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10),
+new THREE.MeshBasicMaterial({color:0xfff2b0}));
+lamp.position.set(2.05,2.45,0);motor.add(lamp);
+motor.visible=false;sc.add(motor);
+})();
+// Perahu + kursi pantai di laut kiri.
+const boat=new THREE.Group();
+(function(){
+const hull=new THREE.Mesh(new THREE.BoxGeometry(6.5,1.1,2.6),mat(0x2b7a9e));
+hull.position.y=0.55;hull.castShadow=true;boat.add(hull);
+const rimB=new THREE.Mesh(new THREE.BoxGeometry(6.9,0.35,3.0),mat(0xf2e3c8));
+rimB.position.y=1.2;boat.add(rimB);
+const chair=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.25,2.6),mat(0xf2f2f2));
+chair.position.set(-0.6,1.7,0);chair.rotation.z=0.25;boat.add(chair);
+const back=new THREE.Mesh(new THREE.BoxGeometry(0.25,2.0,2.6),mat(0xe84a6a));
+back.position.set(-1.5,2.5,0);back.rotation.z=0.45;boat.add(back);
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,4.6,8),mat(0x8a6a4a));
+pole.position.set(1.9,3.2,0);boat.add(pole);
+const umb=new THREE.Mesh(new THREE.ConeGeometry(2.5,1.0,14),mat(0xf5c921));
+umb.position.set(1.9,5.6,0);umb.castShadow=true;boat.add(umb);
+boat.position.set(-14,0.2,-4);boat.visible=false;sc.add(boat);
+})();
+// Pesan kertas kecil yang terbang menjauh (centang biru tidak dibalas).
+const paper=new THREE.Group();
+(function(){
+const sheet=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.15),
+new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+paper.add(sheet);
+for(const sx of[-0.35,0.05]){
+const tick=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.05,6,10,Math.PI*1.2),
+new THREE.MeshBasicMaterial({color:0x2b9df4}));
+tick.position.set(sx,-0.25,0.02);tick.rotation.z=-0.6;paper.add(tick);
+}
+paper.visible=false;sc.add(paper);
+})();
+// Asap teleport ninja.
+const puffs=[];
+for(let i=0;i<10;i++){
+const p=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,8),
+new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));
+sc.add(p);puffs.push(p);
+}
+// Caption overlay bawah, pola scene-pos-awan diskala ke 1080.
 const overlay=new THREE.Scene();
 const overlayCam=new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,-10,10);
-(function(){
-const c=document.createElement('canvas');c.width=640;c.height=200;
-const x=c.getContext('2d');
-x.clearRect(0,0,640,200);
-x.beginPath();x.arc(72,78,54,0,Math.PI*2);
-x.fillStyle='#f07818';x.fill();
-x.lineWidth=5;x.strokeStyle='rgba(255,255,255,0.9)';x.stroke();
-x.fillStyle='#ffffff';x.font='bold 74px sans-serif';
+const capCanvas=document.createElement('canvas');capCanvas.width=1080;capCanvas.height=560;
+const capCtx=capCanvas.getContext('2d');
+const capTex=new THREE.CanvasTexture(capCanvas);capTex.colorSpace=THREE.SRGBColorSpace;
+const capMesh=new THREE.Mesh(new THREE.PlaneGeometry(1080,560),
+new THREE.MeshBasicMaterial({map:capTex,transparent:true,depthTest:false,depthWrite:false}));
+capMesh.position.set(0,-H/2+280,0);overlay.add(capMesh);
+function sstep(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+const captions=[
+[0,5,'Temanmu pinjam 100 ribu. Katanya besok.'],
+[5,13,'Besoknya... dia hilang.'],
+[13,21,'Seminggu kemudian: motor baru. Ditagih? "Lagi susah, bro."'],
+[21,29,'Sebulan kemudian: liburan. Pesanmu cuma centang biru.'],
+[29,40,'']
+];
+let capKey='';
+function drawCaption(t){
+let text='',alpha=0;
+for(const c of captions){
+if(t>=c[0]&&t<c[1]){text=c[2];
+alpha=Math.min(sstep((t-c[0])/0.6),sstep((c[1]-t)/0.6));break}
+}
+const big=t>=33?sstep((t-33)/1.2):0;
+const key=text+'|'+Math.round(alpha*20)+'|'+Math.round(big*20);
+if(key===capKey)return;capKey=key;
+const x=capCtx;x.clearRect(0,0,1080,560);
+if(alpha>0.01&&text){
+x.globalAlpha=alpha;
+x.font='bold 62px sans-serif';x.textAlign='center';x.textBaseline='middle';
+const words=text.split(' '),lines=[];let line='';
+for(const w of words){
+const test=line?line+' '+w:w;
+if(x.measureText(test).width>920&&line){lines.push(line);line=w}else line=test;
+}
+if(line)lines.push(line);
+const boxH=lines.length*82+56,boxY=560-boxH-44;
+x.fillStyle='rgba(16,12,28,0.66)';
+x.beginPath();
+if(x.roundRect)x.roundRect(48,boxY,984,boxH,30);else x.rect(48,boxY,984,boxH);
+x.fill();
+x.fillStyle='#ffffff';x.shadowColor='rgba(0,0,0,0.65)';x.shadowBlur=8;
+lines.forEach(function(ln,i){x.fillText(ln,540,boxY+boxH/2+(i-(lines.length-1)/2)*82)});
+x.shadowBlur=0;
+}
+if(big>0.01){
+x.globalAlpha=big;
 x.textAlign='center';x.textBaseline='middle';
-x.fillText('3',72,82);
-x.textAlign='left';
-x.shadowColor='rgba(255,255,255,0.85)';x.shadowBlur=6;
-x.fillStyle='#17324a';x.font='bold 66px sans-serif';
-x.fillText('Three.js',148,72);
-x.fillStyle='#33506b';x.font='34px sans-serif';
-x.fillText('tarayıcıda gerçek zamanlı 3D',150,132);
-const tex=new THREE.CanvasTexture(c);
-tex.colorSpace=THREE.SRGBColorSpace;
-const label=new THREE.Mesh(new THREE.PlaneGeometry(300,93.75),
-new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));
-label.position.set(-W/2+18+150,H/2-16-46.9,0);
-overlay.add(label);
-})();
-// Gerakan satu-satunya: push-in kamera sangat lambat dan konstan 12 detik,
-// frame akhir sekitar 15% lebih rapat, menara tetap di tengah.
+x.shadowColor='rgba(0,0,0,0.8)';x.shadowBlur=16;
+x.fillStyle='#ffe9a8';x.font='bold 96px sans-serif';
+x.fillText('Uangmu tidak hilang.',540,120);
+x.fillStyle='#ffffff';x.font='bold 84px sans-serif';
+x.fillText('Uangmu sudah',540,238);
+x.fillText('jadi kenangan.',540,342);
+x.shadowBlur=0;
+}
+x.globalAlpha=1;capTex.needsUpdate=true;
+}
+// Kamera halus antar adegan.
+const camKeys=[
+[0,0,15,36,0,11],[5,0,15,33,0,11],[13,-4,17,38,-2,10],
+[21,5,13,36,0,9],[29,-8,12,34,-6,8],[40,0,15,34,0,11]
+];
+function camAt(t){
+let a=camKeys[0],b=camKeys[camKeys.length-1];
+for(let i=0;i<camKeys.length-1;i++)
+if(t>=camKeys[i][0]&&t<=camKeys[i+1][0]){a=camKeys[i];b=camKeys[i+1];break}
+const k=b[0]>a[0]?sstep((t-a[0])/(b[0]-a[0])):0;
+cam.position.set(a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+(b[3]-a[3])*k);
+cam.lookAt(a[4]+(b[4]-a[4])*k,a[5]+(b[5]-a[5])*k,0);
+}
+const ninjaSpots=[[-7,8.5,10],[8,12,-2],[-15,3.5,-8],[5,18.6,2.9],[-9,10,6],[12,7,8],[-4,14,-14],[0,8.5,10]];
+function setNinja(on){
+teman.userData.bodyMat.color.setHex(on?0x1c1c24:0xf07d18);
+teman.userData.skinMat.color.setHex(on?0x1c1c24:0xf2c79b);
+}
 function updateScene(t){
-const k=t/DUR;
-const dist=34-(34*0.15)*k;
-cam.position.set(0,17.2-0.6*k,dist);
-cam.lookAt(0,11.6,0);
+camAt(t);drawCaption(t);
+const bob=Math.sin(t*2.2)*0.18;
+// Koin: berputar, membeku di akhir (29-40 melambat lalu diam).
+const freeze=sstep((t-31)/2.5);
+coin.rotation.y=t*1.6*(1-freeze)+freeze*49.6;
+coin.position.y=13.5+bob*(1-freeze);
+coin.visible=!(t>=13&&t<29);
+penagih.visible=!(t>=21&&t<29);
+motor.visible=t>=13&&t<21;
+boat.visible=t>=21&&t<29;
+paper.visible=t>=21&&t<29;
+setNinja(t>=5&&t<13);
+if(t<5){
+penagih.position.set(-3.2,4.85+Math.abs(Math.sin(t*3))*0.12,13);
+penagih.rotation.y=0.35;
+teman.position.set(3.2,4.85+Math.abs(Math.cos(t*3))*0.12,13);
+teman.rotation.y=-0.35;
+teman.userData.armR.rotation.z=-2.4+Math.sin(t*6)*0.3;
+}else if(t<13){
+const seg=Math.floor(t-5),ft=(t-5)-seg;
+const spot=ninjaSpots[seg%ninjaSpots.length];
+const pop=ft<0.18?0.4+ft/0.18*0.6:1;
+teman.position.set(spot[0],spot[1],spot[2]);
+teman.scale.setScalar(pop);
+teman.rotation.y=Math.sin(t*7)*0.5;
+const chase=ninjaSpots[Math.max(0,seg-1)%ninjaSpots.length];
+penagih.position.set(chase[0],chase[1]+Math.abs(Math.sin(t*9))*0.7,chase[2]);
+penagih.rotation.y=Math.sin(t*5)*0.6;
+puffs.forEach(function(p,i){
+const a=i/10*Math.PI*2,age=Math.min(1,ft*2.2);
+p.position.set(spot[0]+Math.cos(a)*age*1.6,spot[1]+1.6+Math.sin(a)*age,spot[2]+Math.sin(a)*0.6);
+p.material.opacity=ft<0.45?(0.75-ft*1.6):0;
+p.scale.setScalar(0.6+age);
+});
+}else if(t<21){
+teman.scale.setScalar(1);
+const k=(t-13)/8,mx=-24+k*48;
+motor.position.set(mx,4.9+Math.abs(Math.sin(t*14))*0.06,12.5);
+motor.rotation.z=Math.sin(t*14)*0.02;
+teman.position.set(mx-0.7,6.6,12.5);
+teman.rotation.y=Math.PI/2;teman.rotation.z=-0.25;
+penagih.position.set(-3.2,4.85,13);penagih.rotation.y=0.5;
+puffs.forEach(function(p){p.material.opacity=0});
+}else if(t<29){
+const k=(t-21)/8;
+boat.position.y=0.2+Math.sin(t*1.4)*0.22;
+boat.rotation.z=Math.sin(t*1.1)*0.03;
+teman.position.set(-14.6,2.6+Math.sin(t*1.4)*0.22,-4);
+teman.rotation.set(-0.5,0.4,0);
+paper.position.set(-8+k*30,7+k*9+Math.sin(t*3)*0.8,2-k*16);
+paper.rotation.set(Math.sin(t*4)*0.5,t*2.2,Math.cos(t*3)*0.4);
+}else{
+teman.scale.setScalar(1);teman.rotation.set(0,-0.35,0);
+teman.position.set(3.2,4.85+Math.abs(Math.cos(t*3))*0.12*(1-freeze),13);
+teman.userData.armR.rotation.z=-2.4+Math.sin(t*6)*0.3*(1-freeze);
+penagih.position.set(-3.2,4.85,13);penagih.rotation.y=0.35;
+}
 }
 // Encoder WebCodecs + muxer MP4, pola sama seperti tes kubus.
 let cfg=null;
