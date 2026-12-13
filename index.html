@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Tes Three.js menara 4K</title></head><body>
+<html lang="id"><head><meta charset="utf-8"><title>Tes Three.js menara 4K v2</title></head><body>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
@@ -486,7 +486,7 @@ cam.lookAt(0,12.3,0);
 // Encoder WebCodecs + muxer MP4, pola sama seperti tes kubus.
 let cfg=null;
 for(const codec of['avc1.640034','avc1.640033','avc1.640028','avc1.4d4028','avc1.42001f']){
-const c={codec:codec,width:W,height:H,bitrate:40000000,framerate:FPS,latencyMode:'quality',avc:{format:'avc'}};
+const c={codec:codec,width:W,height:H,bitrate:20000000,framerate:FPS,latencyMode:'quality',hardwareAcceleration:'prefer-software',avc:{format:'avc'}};
 const sup=await VideoEncoder.isConfigSupported(c);if(sup.supported){cfg=sup.config;break}}
 if(!cfg)throw new Error('Encoder H.264 tidak didukung');
 const mux=new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
@@ -503,7 +503,7 @@ rd.render(overlay,overlayCam);
 while(enc.encodeQueueSize>4)await new Promise(x=>setTimeout(x,5));
 const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});
 enc.encode(f,{keyFrame:i===0});f.close();ms.push(performance.now()-st);
-s.textContent='Frame '+(i+1)+'/'+N;if(err)throw err}
+s.textContent='Frame '+(i+1)+'/'+N;if(err)throw err;await new Promise(x=>setTimeout(x,0))}
 await enc.flush();enc.close();if(err)throw err;mux.finalize();
 const blob=new Blob([mux.target.buffer],{type:'video/mp4'}),url=URL.createObjectURL(blob);
 const v=document.getElementById('v');v.src=url;
