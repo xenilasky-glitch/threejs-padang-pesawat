@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Cerita Utang Full Warkop</title></head><body>
+<html lang="id"><head><meta charset="utf-8"><title>Cerita Utang Warkop 90 Detik</title></head><body>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Cerita Utang Full Warkop</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-utang-warkop.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Cerita Utang Warkop 90 Detik</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-utang-warkop-90.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
 const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
 const M=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs');
-const W=540,H=960,FPS=30,N=1200,DUR=N/FPS,t0=performance.now();
+const W=540,H=960,FPS=30,N=2700,DUR=N/FPS,t0=performance.now();
 // Acak deterministik: seed tetap supaya render ulang selalu sama.
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
 const rand=mulberry32(20261212);
@@ -951,6 +951,10 @@ sc.add(p);puffs.push(p);
 
 // Gelembung penagih adegan hilang.
 const bubbleMana=makeBubble('Bro, mana?');
+const bubbleKopi=makeBubble('Kopinya, bro!');
+const bubblePinjamLagi=makeBubble('Bro, pinjam lagi dong');
+const bubbleChat1=makeBubble('Bro, dibaca doang?');
+const bubbleChat2=makeBubble('Brooo??');
 // Uap kopi di atas meja warkop.
 const steam=[];
 for(let i=0;i<8;i++){
@@ -1018,7 +1022,7 @@ const capMesh=new THREE.Mesh(new THREE.PlaneGeometry(540,280),
 new THREE.MeshBasicMaterial({map:capTex,transparent:true,depthTest:false,depthWrite:false}));
 capMesh.position.set(0,-H/2+140,0);overlay.add(capMesh);
 function sstep(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
-const captions=[[0,8,'Pinjam 100 ribu. Katanya besok.'],[8,16,'Besoknya... dia hilang dari warkop.'],[16,26,'Seminggu kemudian: motor baru.'],[26,34,'Sebulan kemudian: liburan. Pesanmu centang biru.'],[34,40,'Kembali ke warkop. Kursinya kosong.']];
+const captions=[[0,5,'Di warkop, temanmu datang senyum-senyum.'],[5,10,'Kopi datang. Obrolan mulai serius.'],[10,15,'Pinjam 100 ribu. Katanya besok.'],[15,21,'Sore berganti malam. Chat tidak dibalas.'],[21,27,'Pagi datang... dia hilang dari warkop.'],[27,32,'Kursinya kosong. Kopinya masih mengepul.'],[32,38,'Seminggu kemudian, di jalanan kota...'],[38,44,'Motor baru. Ditagih? Lagi susah, bro.'],[44,50,'Dia ngebut. Kamu ketinggalan.'],[50,56,'Sebulan kemudian: liburan di pantai.'],[56,62,'Pesanmu centang biru.'],[62,68,'Chat bertumpuk. Tetap tidak dibalas.'],[68,75,'Suatu hari, dia muncul lagi di warkop.'],[75,82,'Bro, pinjam lagi dong.'],[82,90,'Kembali ke warkop. Kursinya kosong.']];
 let capKey='';
 function drawCaption(t){
 let text='',alpha=0;
@@ -1026,7 +1030,7 @@ for(const c of captions){
 if(t>=c[0]&&t<c[1]){text=c[2];
 alpha=Math.min(sstep((t-c[0])/0.6),sstep((c[1]-t)/0.6));break}
 }
-const big=t>=35.5?sstep((t-35.5)/1.2):0;
+const big=t>=83.5?sstep((t-83.5)/1.2):0;
 const key=text+'|'+Math.round(alpha*20)+'|'+Math.round(big*20);
 if(key===capKey)return;capKey=key;
 const x=capCtx;x.clearRect(0,0,540,280);
@@ -1055,16 +1059,16 @@ x.shadowColor='rgba(0,0,0,0.8)';x.shadowBlur=16;
 x.fillStyle='rgba(16,12,28,0.55)';x.beginPath();
 if(x.roundRect)x.roundRect(14,18,512,150,18);else x.rect(14,18,512,150);
 x.fill();
-x.fillStyle='#ffe9a8';x.font='bold 44px sans-serif';
+x.fillStyle='#ffe9a8';x.font='bold 38px sans-serif';
 x.fillText('Uangmu tidak hilang.',270,62);
-x.fillStyle='#ffffff';x.font='bold 40px sans-serif';
+x.fillStyle='#ffffff';x.font='bold 32px sans-serif';
 x.fillText('Uangmu sudah jadi kenangan.',270,122);
 x.shadowBlur=0;
 }
 x.globalAlpha=1;capTex.needsUpdate=true;
 }
 // Kamera halus antar adegan.
-const camKeys=[[0,0,4.2,28,0,2.2],[8,0,4.0,28,0,2.2],[8.01,0,4.0,28,0,2.2],[16,0,4.2,28,0,2.2],[16.01,0,4.6,30,0,2.4],[26,0,4.6,30,0,2.4],[26.01,0,5.4,28,0,4.8],[34,0,5.4,27,0,4.8],[34.01,0,4.0,28,0,2.2],[40,0,3.8,26.5,0,2.2]];
+const camKeys=[[0,0,4.2,28,0,2.2],[15,0,4.0,27,0,2.2],[15.01,0,4.0,28,0,2.2],[32,0,4.2,28,0,2.2],[32.01,0,4.6,30,0,2.4],[50,0,4.6,30,0,2.4],[50.01,0,5.4,28,0,4.8],[68,0,5.4,27,0,4.8],[68.01,0,4.0,28,0,2.2],[82,0,4.0,27,0,2.2],[82.01,0,4.0,28,0,2.2],[90,0,3.8,26.5,0,2.2]];
 function camAt(t){
 let a=camKeys[0],b=camKeys[camKeys.length-1];
 for(let i=0;i<camKeys.length-1;i++)
@@ -1093,8 +1097,8 @@ b.scale.set(scale*k,scale*0.45*k,1);
 }
 function updateScene(t){
 camAt(t);drawCaption(t);
-const scene=t<8?1:t<16?2:t<26?3:t<34?4:5;
-streetSet.visible=scene===1||scene===2||scene===5;
+const scene=t<15?1:t<32?2:t<50?3:t<68?4:t<82?5:6;
+streetSet.visible=scene===1||scene===2||scene===5||scene===6;
 roadSet.visible=scene===3;
 alleySet.visible=false;harborSet.visible=false;
 phoneSet.visible=scene===4;
@@ -1102,12 +1106,13 @@ coin.visible=false;paper.visible=false;portal.visible=false;drink.visible=false;
 boat.visible=false;
 motor.visible=scene===3;
 bubbleBesok.visible=false;bubbleHah.visible=false;bubbleSusah.visible=false;
-bubbleCentang.visible=false;bubbleMana.visible=false;
-leaf.visible=scene===5;
+bubbleCentang.visible=false;bubbleMana.visible=false;bubbleKopi.visible=false;
+bubblePinjamLagi.visible=false;bubbleChat1.visible=false;bubbleChat2.visible=false;
+leaf.visible=scene===6;
 for(const rc of rainCoins)rc.m.visible=false;
 puffs.forEach(function(p){p.material.opacity=0;p.visible=false});
 steam.forEach(function(st,i){
-st.visible=scene===2||scene===5;
+st.visible=scene===1||scene===2||scene===5||scene===6;
 if(st.visible){
 const ph=((t*0.45+i*0.14)%1);
 st.position.set(i%2?0.65:-0.65,1.75+ph*1.1,12.9);
@@ -1116,80 +1121,117 @@ st.material.opacity=0.5*(1-ph);
 }});
 setNinja(false);
 teman.visible=true;penagih.visible=true;
-teman.userData.money.visible=scene===1;
+teman.userData.money.visible=false;
 teman.userData.glasses.visible=scene===3;
 teman.userData.mask.visible=false;
 teman.userData.angryEyes.visible=false;
 teman.userData.happyEyes.visible=true;
 teman.userData.mainMat.color.setHex(teman.userData.mainOrig);
 penagih.scale.setScalar(1);teman.scale.setScalar(1);
+penagih.rotation.set(0,0.35,0);teman.rotation.set(0,-0.35,0);
 if(scene===1){
 setLight('day');
 for(const b of duskBulbs)b.material.color.setHex(0xfff0b8);
-bubblePop(bubbleBesok,t,0.3,0,5.8,12.5,3.0);
-penagih.position.set(-1.6,0.22+Math.abs(Math.sin(t*3))*0.08,12);
-penagih.rotation.set(0,0.35,0);animateChar(penagih,t,'point');
-teman.position.set(1.6,0.22,12);teman.rotation.set(0,-0.35,0);
-animateChar(teman,t,'wave');
+penagih.position.set(-1.6,0.22,12);
+teman.position.set(1.6,0.22+Math.abs(Math.sin(t*2.4))*0.06,12);
+if(t<5){animateChar(penagih,t,'idle');animateChar(teman,t,'wave');}
+else if(t<10){bubblePop(bubbleKopi,t,5,0,5.8,12.5,3.0);
+animateChar(penagih,t,'idle');animateChar(teman,t,'wave');}
+else{teman.userData.money.visible=true;
+animateChar(penagih,t,'point');animateChar(teman,t,'wave');
+if(t>=12)bubblePop(bubbleBesok,t,12,0,5.8,12.5,3.0);}
 }else if(scene===2){
-const lt=t-8;
-// cahaya sore -> malam -> pagi
-if(lt<2.5)setLight('dusk');else if(lt<5)setLight('night');else setLight('morning');
-for(const b of duskBulbs)b.material.color.setHex(lt>=2.5&&lt<5?0xffd98a:0xfff0b8);
-penagih.position.set(-1.6,0.22,12);penagih.rotation.set(0,0.35,0);
-animateChar(penagih,t,lt<3?'point':'idle');
-if(lt<2.2){
-teman.position.set(1.6,0.22,12);teman.rotation.set(0,-0.35,0);
-animateChar(teman,t,'wave');
-}else if(lt<3.0){
+const lt=t-15;
+if(lt<6)setLight('dusk');else if(lt<11)setLight('night');else setLight('morning');
+for(const b of duskBulbs)b.material.color.setHex(lt>=6&&lt<11?0xffd98a:0xfff0b8);
+penagih.position.set(-1.6,0.22,12);
+animateChar(penagih,t,lt<11?'point':'idle');
+if(lt<6){
+teman.position.set(1.6,0.22,12);animateChar(teman,t,'wave');
+if(lt>=3)bubblePop(bubbleMana,t,18,-0.4,5.8,12.5,3.0);
+}else if(lt<11){
+teman.visible=false;
+paper.visible=true;
+const pk=(lt-6)/5;
+paper.position.set(-0.5+pk*7,4.6+Math.sin(t*3)*0.5,13.5);
+paper.rotation.set(t*1.4,t*1.1,0.4);
+bubblePop(bubbleMana,t,21,-0.4,5.8,12.5,3.0);
+}else if(lt<12.2){
 setNinja(true);teman.userData.mask.visible=true;
 teman.userData.angryEyes.visible=true;teman.userData.happyEyes.visible=false;
-teman.position.set(1.6,0.22+Math.sin((lt-2.2)/0.8*Math.PI)*1.6,12);
-teman.rotation.set(0,-0.35,(lt-2.2)*2.2);
+const nk=(lt-11)/1.2;
+teman.position.set(1.6,0.22+Math.sin(nk*Math.PI)*1.8,12);
+teman.rotation.set(0,-0.35+nk*6.28,0);
 animateChar(teman,t,'ninja');
 }else{
 teman.visible=false;
-if(lt<4.2){
-const k=(lt-3.0)/1.2;
+if(lt<14){
+const k=(lt-12.2)/1.8;
 puffs.forEach(function(p,i){
 p.visible=true;
 const a=i/puffs.length*Math.PI*2;
-p.position.set(1.6+Math.cos(a)*k*1.7,1.6+k*1.3,12+Math.sin(a)*k*1.2);
-p.scale.setScalar(0.8+k*2.2);
+p.position.set(1.6+Math.cos(a)*k*1.9,1.6+k*1.5,12+Math.sin(a)*k*1.3);
+p.scale.setScalar(0.8+k*2.4);
 p.material.opacity=0.85*(1-k);
 });
 }
-bubblePop(bubbleMana,t,11.4,-0.4,5.8,12.5,3.0);
+bubblePop(bubbleMana,t,29.5,-0.4,5.8,12.5,3.0);
 }
 }else if(scene===3){
 setLight('day');
-const lt=t-16;
-// motor masuk, melambat di tengah, lalu ngebut keluar
+const lt=t-32;
 let mx;
-if(lt<3)mx=-20+lt/3*16;
-else if(lt<6)mx=-4+(lt-3)/3*8;
-else mx=4+Math.pow((lt-6)/4,1.6)*24;
+if(lt<6)mx=-22+lt/6*18;
+else if(lt<12)mx=-4+(lt-6)/6*8;
+else mx=4+Math.pow(Math.min(1,(lt-12)/4),1.6)*26;
 motor.position.set(mx,0.16,16.8);motor.rotation.set(0,0,0);
 teman.position.set(mx-0.9,1.85,16.8);teman.rotation.set(0,Math.PI/2-0.5,0);
 animateChar(teman,t,'ride');
+if(lt<12){
 penagih.position.set(-3.4,0.22,11.4);penagih.rotation.set(0,0.5,0);
 animateChar(penagih,t,'point');
-if(lt>=3&&lt<6.4)bubblePop(bubbleSusah,t,19,mx+0.6,6.4,16.8,3.4);
+}else{
+const rk=Math.min(1,(lt-12)/6);
+penagih.position.set(-3.4+rk*10,0.22+Math.abs(Math.sin(t*10))*0.22,11.4+rk*2.5);
+penagih.rotation.set(0,1.15,0);
+animateChar(penagih,t,'run');
+}
+if(lt>=6&&lt<12.4)bubblePop(bubbleSusah,t,38,mx+0.6,6.4,16.8,3.4);
 }else if(scene===4){
 setLight('day');
 teman.visible=false;
 penagih.position.set(-4.6,0.22,15.5);penagih.rotation.set(0,0.7,0);
 penagih.scale.setScalar(0.9);
 animateChar(penagih,t,'point');
-bubblePop(bubbleCentang,t,27.5,2.2,10.0,13,3.0);
+bubblePop(bubbleCentang,t,51,2.2,10.0,13,3.0);
+if(t>=56)bubblePop(bubbleChat1,t,56,1.4,7.6,13.2,3.0);
+if(t>=62)bubblePop(bubbleChat2,t,62,1.8,5.4,13.2,2.6);
+}else if(scene===5){
+setLight('day');
+for(const b of duskBulbs)b.material.color.setHex(0xfff0b8);
+const lt=t-68;
+penagih.position.set(-1.6,0.22,12);
+if(lt<5){
+const ek=sstep(lt/5);
+teman.position.set(9-ek*7.4,0.22+Math.abs(Math.sin(t*8))*0.16,12);
+teman.rotation.set(0,-1.1,0);
+animateChar(teman,t,'run');
+animateChar(penagih,t,'idle');
+}else{
+teman.position.set(1.6,0.22,12);teman.rotation.set(0,-0.35,0);
+animateChar(teman,t,'wave');
+bubblePop(bubblePinjamLagi,t,73,0.4,5.9,12.5,3.6);
+if(lt>=9){bubblePop(bubbleHah,t,77,-2.2,5.6,12.5,2.4);
+animateChar(penagih,t,'idle',0.35);}
+else animateChar(penagih,t,'point');
+}
 }else{
 setLight('dusk');
 for(const b of duskBulbs)b.material.color.setHex(0xffd98a);
 teman.visible=false;
 penagih.position.set(-1.6,0.22,12);penagih.rotation.set(0,0.3,0);
 animateChar(penagih,t,'idle',0.5);
-// daun jatuh berputar ke kursi kosong
-const lt=t-34,lk=Math.min(1,lt/5);
+const lt=t-82,lk=Math.min(1,lt/6.5);
 leaf.position.set(2.8-lk*2.0+Math.sin(t*2.4)*0.5,6.5-lk*5.6,13.5);
 leaf.rotation.set(t*2.1,t*1.7,t*1.3);
 }
