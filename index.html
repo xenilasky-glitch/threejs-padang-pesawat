@@ -1,17 +1,15 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Cerita Utang Warkop 90 Detik</title></head><body>
+<html lang="id"><head><meta charset="utf-8"><title>Cerita Utang Warkop 60 Detik</title></head><body>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
-import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Cerita Utang Warkop 90 Detik</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-utang-warkop-90.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Cerita Utang Warkop 60 Detik</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-utang-warkop-60.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
 const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
 const M=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs');
-const W=540,H=960,FPS=30,N=2700,DUR=N/FPS,t0=performance.now();
+const W=540,H=960,FPS=30,N=1800,DUR=N/FPS,t0=performance.now();
 // Acak deterministik: seed tetap supaya render ulang selalu sama.
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
 const rand=mulberry32(20261212);
@@ -1022,7 +1020,7 @@ const capMesh=new THREE.Mesh(new THREE.PlaneGeometry(540,280),
 new THREE.MeshBasicMaterial({map:capTex,transparent:true,depthTest:false,depthWrite:false}));
 capMesh.position.set(0,-H/2+140,0);overlay.add(capMesh);
 function sstep(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
-const captions=[[0,5,'Di warkop, temanmu datang senyum-senyum.'],[5,10,'Kopi datang. Obrolan mulai serius.'],[10,15,'Pinjam 100 ribu. Katanya besok.'],[15,21,'Sore berganti malam. Chat tidak dibalas.'],[21,27,'Pagi datang... dia hilang dari warkop.'],[27,32,'Kursinya kosong. Kopinya masih mengepul.'],[32,38,'Seminggu kemudian, di jalanan kota...'],[38,44,'Motor baru. Ditagih? Lagi susah, bro.'],[44,50,'Dia ngebut. Kamu ketinggalan.'],[50,56,'Sebulan kemudian: liburan di pantai.'],[56,62,'Pesanmu centang biru.'],[62,68,'Chat bertumpuk. Tetap tidak dibalas.'],[68,75,'Suatu hari, dia muncul lagi di warkop.'],[75,82,'Bro, pinjam lagi dong.'],[82,90,'Kembali ke warkop. Kursinya kosong.']];
+const captions=[[0,5,'Ini temen gue. Pinjam seratus ribu doang.'],[5,10,'"Besok gue balikin, bro. Sumpah!"'],[10,15,'Besoknya... dia hilang. Di-chat cuma di-read.'],[15,19,'Kursinya kosong. Kopinya masih mengepul.'],[19,25,'Eh, taunya lagi healing di pantai!'],[25,31,'Pas ketemu di jalan, motornya baru!'],[31,38,'"Lagi susah, bro!" Susah dari mana?!'],[38,45,'Puncaknya, dia balik lagi ke warkop.'],[45,52,'"Bro, pinjam lagi dong, buat bensin."'],[52,60,'Uangmu nggak hilang... jadi kenangan.']];
 let capKey='';
 function drawCaption(t){
 let text='',alpha=0;
@@ -1030,7 +1028,7 @@ for(const c of captions){
 if(t>=c[0]&&t<c[1]){text=c[2];
 alpha=Math.min(sstep((t-c[0])/0.6),sstep((c[1]-t)/0.6));break}
 }
-const big=t>=83.5?sstep((t-83.5)/1.2):0;
+const big=t>=53.5?sstep((t-53.5)/1.2):0;
 const key=text+'|'+Math.round(alpha*20)+'|'+Math.round(big*20);
 if(key===capKey)return;capKey=key;
 const x=capCtx;x.clearRect(0,0,540,280);
@@ -1095,8 +1093,17 @@ const k=0.6+0.4*sstep((t-start)/0.45);
 b.visible=true;b.position.set(x,y+Math.sin(t*3)*0.08,z);
 b.scale.set(scale*k,scale*0.45*k,1);
 }
-function updateScene(t){
-camAt(t);drawCaption(t);
+function mapT(t){
+if(t<10)return t/10*15;
+if(t<19)return 15+(t-10)/9*17;
+if(t<25)return 50+(t-19)/6*18;
+if(t<38)return 32+(t-25)/13*18;
+if(t<52)return 68+(t-38)/14*14;
+return 82+(t-52)/8*8;
+}
+function updateScene(rt){
+const t=mapT(rt);
+camAt(t);drawCaption(rt);
 const scene=t<15?1:t<32?2:t<50?3:t<68?4:t<82?5:6;
 streetSet.visible=scene===1||scene===2||scene===5||scene===6;
 roadSet.visible=scene===3;
