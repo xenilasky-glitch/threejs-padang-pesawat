@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Tes Three.js menara v5</title></head><body>
+<html lang="id"><head><meta charset="utf-8"><title>Tes Three.js menara v6</title></head><body>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Tes Three.js menara v5 detail</h3><p id=s>Menyiapkan</p><canvas id=c width=1080 height=1920 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-menara-v5.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Tes Three.js menara v6</h3><p id=s>Menyiapkan</p><canvas id=c width=1080 height=1920 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-menara-v6.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
 const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
@@ -18,16 +18,16 @@ const rand=mulberry32(20261212);
 const rand2=mulberry32(20261213);
 const rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
 rd.setSize(W,H,false);rd.setPixelRatio(1);rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
-rd.autoClear=false;
+rd.autoClear=false;rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=1.12;rd.outputColorSpace=THREE.SRGBColorSpace;
 const gl=rd.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info');
 const gpu=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'tidak diketahui';
 const sc=new THREE.Scene();
-sc.fog=new THREE.Fog(0xe2d8c2,40,120);
+sc.fog=new THREE.Fog(0xcabfa8,30,95);
 const cam=new THREE.PerspectiveCamera(50,W/H,.1,300);
 // Langit gradasi biru pucat ke krem/peach hangat di horizon.
 (function(){
 const geo=new THREE.SphereGeometry(160,24,12),pos=geo.attributes.position,col=[];
-const stops=[[1,0x5ea9e2],[0.45,0x9ccdf0],[0.2,0xdfe3c8],[0.08,0xf3cf9a],[0.015,0xf7bd7e],[-1,0xe2d8c2]].map(function(st){return [st[0],new THREE.Color(st[1])]});
+const stops=[[1,0x3d6f9e],[0.45,0x7fa8c8],[0.2,0xbcc0ae],[0.08,0xd9b98c],[0.015,0xe0aa72],[-1,0xcabfa8]].map(function(st){return [st[0],new THREE.Color(st[1])]});
 const tmp=new THREE.Color();
 for(let i=0;i<pos.count;i++){const y=pos.getY(i)/160;
 let a=stops[stops.length-1],b=stops[0];
@@ -49,9 +49,9 @@ const tex=new THREE.CanvasTexture(c);
 const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
 glow.position.set(-40,42,-95);glow.scale.set(85,85,1);sc.add(glow);
 })();
-sc.add(new THREE.HemisphereLight(0xe8f2ff,0x9a7a58,1.15));
-sc.add(new THREE.AmbientLight(0xfff1dd,0.32));
-const sun=new THREE.DirectionalLight(0xffe3b8,2.25);
+sc.add(new THREE.HemisphereLight(0xd8e8f8,0x7a5c40,0.8));
+sc.add(new THREE.AmbientLight(0xfff1dd,0.12));
+const sun=new THREE.DirectionalLight(0xffe0b0,2.9);
 sun.position.set(-24,30,13);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-26;sun.shadow.camera.right=26;
@@ -131,9 +131,10 @@ return tex;
 // Menara batu silinder mirip Menara Galata di tengah frame.
 (function(){
 const tower=new THREE.Group();
+const stTex=stoneTexture();
 const body=new THREE.Mesh(
 new THREE.CylinderGeometry(2.15,2.75,17,28,1),
-new THREE.MeshLambertMaterial({map:stoneTexture(),emissive:0x1d140b}));
+new THREE.MeshStandardMaterial({map:stTex,bumpMap:stTex,bumpScale:0.9,roughness:1,metalness:0}));
 body.position.y=8.5;body.castShadow=true;body.receiveShadow=true;tower.add(body);
 // Cincin cornice di bawah balkon.
 const cornice=new THREE.Mesh(new THREE.CylinderGeometry(2.62,2.45,0.55,28),
@@ -156,7 +157,7 @@ const railTop=new THREE.Mesh(new THREE.TorusGeometry(2.92,0.06,6,40),railMat);
 railTop.rotation.x=Math.PI/2;railTop.position.y=18.64;tower.add(railTop);
 // Ruang atas di bawah atap + jendela melengkung gelap.
 const upper=new THREE.Mesh(new THREE.CylinderGeometry(1.95,2.1,2.3,28),
-new THREE.MeshLambertMaterial({map:stoneTexture(),emissive:0x1d140b}));
+new THREE.MeshStandardMaterial({map:stTex,bumpMap:stTex,bumpScale:0.9,roughness:1,metalness:0}));
 upper.position.y=19.0;upper.castShadow=true;tower.add(upper);
 // Atap kerucut cokelat-abu + ujung runcing.
 const roof=new THREE.Mesh(new THREE.ConeGeometry(2.95,5.6,28),
@@ -175,7 +176,7 @@ const y=5.2+row*1.75;
 const rad=2.75-(y/17)*0.6+0.03;
 for(let k=-2;k<=2;k++){
 if((row+k)%3===0&&k!==0)continue;
-winPos.push([Math.sin(k*0.52)*rad,y,Math.cos(k*0.52)*rad,k*0.52,0.42,0.72]);
+const ja=k*0.52+(rand2()-0.5)*0.14;winPos.push([Math.sin(ja)*rad,y+(rand2()-0.5)*0.5,Math.cos(ja)*rad,ja,0.36+rand2()*0.16,0.6+rand2()*0.3]);
 }
 }
 for(let k=-3;k<=3;k++){
@@ -191,6 +192,9 @@ v.set(p[0],p[1],p[2]);sv.set(p[4],p[5],1);
 m4.compose(v,q,sv);wins.setMatrixAt(i,m4);
 }
 wins.instanceMatrix.needsUpdate=true;tower.add(wins);
+const ao=new THREE.Mesh(new THREE.CylinderGeometry(2.78,3.0,3.2,28,1,true),
+new THREE.MeshBasicMaterial({color:0x2a1c10,transparent:true,opacity:0.32,depthWrite:false}));
+ao.position.y=1.6;tower.add(ao);
 sc.add(tower);
 })();
 // Bangunan kota: kotak + atap prisma segitiga, semuanya instanced.
@@ -303,14 +307,14 @@ e.set(0,b.ry,0);q.setFromEuler(e);
 v.set(b.x,baseY+b.h/2,b.z);sv.set(b.w,b.h,b.d);
 m4.compose(v,q,sv);boxes.setMatrixAt(i,m4);
 col.setHex(b.wall);
-if(!b.far)col.lerp(new THREE.Color(0xc9b294),0.16);
+if(!b.far){col.lerp(new THREE.Color(0xb08c64),0.22);col.multiplyScalar(0.9)}
 const haze=b.fg||b.far?0:Math.min(0.3,Math.max(0,(-b.z-8)/90));
 if(haze>0)col.lerp(hazeCol,haze);
 boxes.setColorAt(i,col);
 v.set(b.x,baseY+b.h,b.z);sv.set(b.w*1.12,b.roofH,b.d*1.12);
 m4.compose(v,q,sv);roofs.setMatrixAt(i,m4);
 if(b.far)col.setHex(0x7e8f9c);
-else{col.setHSL(0.03+rand()*0.045,0.55+rand()*0.17,0.35+rand()*0.18);
+else{col.setHSL(0.025+rand()*0.04,0.62+rand()*0.18,0.26+rand()*0.14);
 if(haze>0)col.lerp(hazeCol,haze*0.85)}
 roofs.setColorAt(i,col);
 if(b.fg){
@@ -486,8 +490,8 @@ overlay.add(label);
 function updateScene(t){
 const k=t/DUR;
 const dist=34-(34*0.15)*k;
-cam.position.set(0,13.6-0.5*k,dist);
-cam.lookAt(0,12.3,0);
+cam.position.set(0,17.2-0.6*k,dist);
+cam.lookAt(0,11.6,0);
 }
 // Encoder WebCodecs + muxer MP4, pola sama seperti tes kubus.
 let cfg=null;
