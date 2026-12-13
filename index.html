@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Cerita Utang Warkop 60 Detik</title></head><body>
+<html lang="id"><head><meta charset="utf-8"><title>Cerita Utang Warkop 60 Detik HD</title></head><body>
 <script type="module">
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Cerita Utang Warkop 60 Detik</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-utang-warkop-60.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Cerita Utang Warkop 60 Detik HD</h3><p id=s>Menyiapkan</p><canvas id=c width=1080 height=1920 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-utang-warkop-60-hd.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
 const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
 const M=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs');
-const W=540,H=960,FPS=30,N=1800,DUR=N/FPS,t0=performance.now();
+const W=1080,H=1920,FPS=30,N=1800,DUR=N/FPS,t0=performance.now();
 // Acak deterministik: seed tetap supaya render ulang selalu sama.
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
 const rand=mulberry32(20261212);
@@ -1013,12 +1013,12 @@ phoneSet.visible=false;
 // Caption overlay bawah, pola scene-pos-awan diskala ke 1080.
 const overlay=new THREE.Scene();
 const overlayCam=new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,-10,10);
-const capCanvas=document.createElement('canvas');capCanvas.width=540;capCanvas.height=280;
+const capCanvas=document.createElement('canvas');capCanvas.width=1080;capCanvas.height=560;
 const capCtx=capCanvas.getContext('2d');
 const capTex=new THREE.CanvasTexture(capCanvas);capTex.colorSpace=THREE.SRGBColorSpace;
-const capMesh=new THREE.Mesh(new THREE.PlaneGeometry(540,280),
+const capMesh=new THREE.Mesh(new THREE.PlaneGeometry(1080,560),
 new THREE.MeshBasicMaterial({map:capTex,transparent:true,depthTest:false,depthWrite:false}));
-capMesh.position.set(0,-H/2+140,0);overlay.add(capMesh);
+capMesh.position.set(0,-H/2+280,0);overlay.add(capMesh);
 function sstep(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
 const captions=[[0,5,'Ini temen gue. Pinjam seratus ribu doang.'],[5,10,'"Besok gue balikin, bro. Sumpah!"'],[10,15,'Besoknya... dia hilang. Di-chat cuma di-read.'],[15,19,'Kursinya kosong. Kopinya masih mengepul.'],[19,25,'Eh, taunya lagi healing di pantai!'],[25,31,'Pas ketemu di jalan, motornya baru!'],[31,38,'"Lagi susah, bro!" Susah dari mana?!'],[38,45,'Puncaknya, dia balik lagi ke warkop.'],[45,52,'"Bro, pinjam lagi dong, buat bensin."'],[52,60,'Uangmu nggak hilang... jadi kenangan.']];
 let capKey='';
@@ -1031,36 +1031,36 @@ alpha=Math.min(sstep((t-c[0])/0.6),sstep((c[1]-t)/0.6));break}
 const big=t>=53.5?sstep((t-53.5)/1.2):0;
 const key=text+'|'+Math.round(alpha*20)+'|'+Math.round(big*20);
 if(key===capKey)return;capKey=key;
-const x=capCtx;x.clearRect(0,0,540,280);
+const x=capCtx;x.clearRect(0,0,1080,560);
 if(alpha>0.01&&text){
 x.globalAlpha=alpha;
-x.font='bold 31px sans-serif';x.textAlign='center';x.textBaseline='middle';
+x.font='bold 62px sans-serif';x.textAlign='center';x.textBaseline='middle';
 const words=text.split(' '),lines=[];let line='';
 for(const w of words){
 const test=line?line+' '+w:w;
-if(x.measureText(test).width>460&&line){lines.push(line);line=w}else line=test;
+if(x.measureText(test).width>920&&line){lines.push(line);line=w}else line=test;
 }
 if(line)lines.push(line);
-const boxH=lines.length*41+28,boxY=280-boxH-22;
+const boxH=lines.length*82+56,boxY=560-boxH-44;
 x.fillStyle='rgba(16,12,28,0.66)';
 x.beginPath();
-if(x.roundRect)x.roundRect(24,boxY,492,boxH,15);else x.rect(24,boxY,492,boxH);
+if(x.roundRect)x.roundRect(48,boxY,984,boxH,30);else x.rect(48,boxY,984,boxH);
 x.fill();
-x.fillStyle='#ffffff';x.shadowColor='rgba(0,0,0,0.65)';x.shadowBlur=8;
-lines.forEach(function(ln,i){x.fillText(ln,270,boxY+boxH/2+(i-(lines.length-1)/2)*41)});
+x.fillStyle='#ffffff';x.shadowColor='rgba(0,0,0,0.65)';x.shadowBlur=16;
+lines.forEach(function(ln,i){x.fillText(ln,540,boxY+boxH/2+(i-(lines.length-1)/2)*82)});
 x.shadowBlur=0;
 }
 if(big>0.01){
 x.globalAlpha=big;
 x.textAlign='center';x.textBaseline='middle';
-x.shadowColor='rgba(0,0,0,0.8)';x.shadowBlur=16;
+x.shadowColor='rgba(0,0,0,0.8)';x.shadowBlur=32;
 x.fillStyle='rgba(16,12,28,0.55)';x.beginPath();
-if(x.roundRect)x.roundRect(14,18,512,150,18);else x.rect(14,18,512,150);
+if(x.roundRect)x.roundRect(28,36,1024,300,36);else x.rect(28,36,1024,300);
 x.fill();
-x.fillStyle='#ffe9a8';x.font='bold 38px sans-serif';
-x.fillText('Uangmu tidak hilang.',270,62);
-x.fillStyle='#ffffff';x.font='bold 32px sans-serif';
-x.fillText('Uangmu sudah jadi kenangan.',270,122);
+x.fillStyle='#ffe9a8';x.font='bold 76px sans-serif';
+x.fillText('Uangmu tidak hilang.',540,124);
+x.fillStyle='#ffffff';x.font='bold 64px sans-serif';
+x.fillText('Uangmu sudah jadi kenangan.',540,244);
 x.shadowBlur=0;
 }
 x.globalAlpha=1;capTex.needsUpdate=true;
@@ -1246,7 +1246,7 @@ leaf.rotation.set(t*2.1,t*1.7,t*1.3);
 // Encoder WebCodecs + muxer MP4, pola sama seperti tes kubus.
 let cfg=null;
 for(const codec of['avc1.640028','avc1.4d4028','avc1.42001f']){
-const c={codec:codec,width:W,height:H,bitrate:2500000,framerate:FPS,latencyMode:'quality',avc:{format:'avc'}};
+const c={codec:codec,width:W,height:H,bitrate:12000000,framerate:FPS,latencyMode:'quality',avc:{format:'avc'}};
 const sup=await VideoEncoder.isConfigSupported(c);if(sup.supported){cfg=sup.config;break}}
 if(!cfg)throw new Error('Encoder H.264 tidak didukung');
 const mux=new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
