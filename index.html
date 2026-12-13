@@ -1,573 +1,489 @@
 <!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pos Terakhir di Atas Awan</title>
-</head>
-<body>
+<html lang="id"><head><meta charset="utf-8"><title>Tes Three.js menara HD asli</title></head><body>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Pos Terakhir di Atas Awan</h3><p id=s>Menyiapkan</p><canvas id=c width=1080 height=1920 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-pos-awan-hd.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Tes Three.js menara HD asli</h3><p id=s>Menyiapkan</p><canvas id=c width=1080 height=1920 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-menara-hd-asli.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
-const W=1080,H=1920,FPS=30,N=1350,DUR=N/FPS,t0=performance.now();
+const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
+const M=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs');
+const W=1080,H=1920,FPS=30,N=360,DUR=N/FPS,t0=performance.now();
+// Acak deterministik: seed tetap supaya render ulang selalu sama.
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
-const rand=mulberry32(20261213);
-const clamp=function(x,a,b){return Math.min(b,Math.max(a,x))};
-const sstep=function(x){x=clamp(x,0,1);return x*x*(3-2*x)};
-const lerp=function(a,b,k){return a+(b-a)*k};
+const rand=mulberry32(20261212);
+const rand2=mulberry32(20261213);
 const rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
 rd.setSize(W,H,false);rd.setPixelRatio(1);rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
 rd.autoClear=false;
 const gl=rd.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info');
 const gpu=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'tidak diketahui';
 const sc=new THREE.Scene();
-sc.fog=new THREE.Fog(0xd9b8d4,6,60);
-const cam=new THREE.PerspectiveCamera(50,W/H,.1,400);
-// Langit gradasi shader: warna berubah dari malam ungu-pink ke fajar keemasan.
-const skyUni={top:{value:new THREE.Color(0x2e2a5e)},mid:{value:new THREE.Color(0x8a6bb8)},bot:{value:new THREE.Color(0xe8a8c0)}};
+sc.fog=new THREE.Fog(0xe2d8c2,40,120);
+const cam=new THREE.PerspectiveCamera(50,W/H,.1,300);
+// Langit gradasi biru pucat ke krem/peach hangat di horizon.
 (function(){
-const geo=new THREE.SphereGeometry(190,24,14);
-const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyUni,
-vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-fragmentShader:'varying vec3 vP;uniform vec3 top;uniform vec3 mid;uniform vec3 bot;void main(){float y=normalize(vP).y;vec3 c=y>0.18?mix(mid,top,smoothstep(0.18,0.75,y)):mix(bot,mid,smoothstep(-0.25,0.18,y));gl_FragColor=vec4(c,1.0);}'});
-sc.add(new THREE.Mesh(geo,mat));
+const geo=new THREE.SphereGeometry(160,24,12),pos=geo.attributes.position,col=[];
+const stops=[[1,0x5ea9e2],[0.45,0x9ccdf0],[0.2,0xdfe3c8],[0.08,0xf3cf9a],[0.015,0xf7bd7e],[-1,0xe2d8c2]].map(function(st){return [st[0],new THREE.Color(st[1])]});
+const tmp=new THREE.Color();
+for(let i=0;i<pos.count;i++){const y=pos.getY(i)/160;
+let a=stops[stops.length-1],b=stops[0];
+for(let k=0;k<stops.length-1;k++){if(y<=stops[k][0]&&y>=stops[k+1][0]){a=stops[k+1];b=stops[k];break}}
+tmp.copy(a[1]).lerp(b[1],Math.min(1,Math.max(0,(y-a[0])/(b[0]-a[0]))));
+col.push(tmp.r,tmp.g,tmp.b)}
+geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+sc.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false})));
 })();
-// Bintang, memudar saat fajar.
-let starMat;
 (function(){
-const n=420,pos=new Float32Array(n*3);
-for(let i=0;i<n;i++){
-const a=rand()*Math.PI*2,y=0.15+rand()*0.85,rr=Math.sqrt(1-y*y)*175;
-pos[i*3]=Math.cos(a)*rr;pos[i*3+1]=y*175;pos[i*3+2]=Math.sin(a)*rr;
-}
-const geo=new THREE.BufferGeometry();
-geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-starMat=new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0.9,fog:false,depthWrite:false});
-sc.add(new THREE.Points(geo,starMat));
-})();
-// Bulan pastel + glow matahari terbit.
-function glowTexture(inner,outer){
 const c=document.createElement('canvas');c.width=256;c.height=256;
 const x=c.getContext('2d');
 const g=x.createRadialGradient(128,128,0,128,128,128);
-g.addColorStop(0,inner);g.addColorStop(0.4,outer);g.addColorStop(1,'rgba(255,255,255,0)');
+g.addColorStop(0,'rgba(255,214,150,0.55)');
+g.addColorStop(0.4,'rgba(255,196,130,0.22)');
+g.addColorStop(1,'rgba(255,190,120,0)');
 x.fillStyle=g;x.fillRect(0,0,256,256);
-return new THREE.CanvasTexture(c);
-}
-const moon=new THREE.Mesh(new THREE.CircleGeometry(7,28),new THREE.MeshBasicMaterial({color:0xf6ecd8,fog:false}));
-moon.position.set(-62,58,-150);sc.add(moon);
-const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture('rgba(255,226,160,0.95)','rgba(255,170,90,0.35)'),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
-sunGlow.position.set(70,-6,-150);sunGlow.scale.set(120,120,1);sc.add(sunGlow);
-const hemi=new THREE.HemisphereLight(0xbfa8e0,0x4a3a5e,0.85);sc.add(hemi);
-sc.add(new THREE.AmbientLight(0xffe8d8,0.22));
-const sun=new THREE.DirectionalLight(0xffc9a0,0.7);
-sun.position.set(40,14,26);sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);
-sun.shadow.camera.left=-24;sun.shadow.camera.right=24;
-sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;
-sun.shadow.radius=3;sun.shadow.camera.near=1;sun.shadow.camera.far=140;
-sun.shadow.bias=-0.0006;
-sun.target.position.set(0,-4,0);sc.add(sun);sc.add(sun.target);
-const fill=new THREE.DirectionalLight(0xa8c0ff,0.35);
-fill.position.set(-30,20,40);sc.add(fill);
-// Puncak batu terisolasi: kerucut terpotong berfaset + dataran puncak.
-(function(){
-const geo=new THREE.CylinderGeometry(7.5,30,38,11,5);
-const pos=geo.attributes.position;
-for(let i=0;i<pos.count;i++){
-const y=pos.getY(i);
-if(y>-18.5&&y<18.5){
-const j=1+(rand()-0.5)*0.16;
-pos.setX(i,pos.getX(i)*j);pos.setZ(i,pos.getZ(i)*j);
-}
-}
-geo.computeVertexNormals();
-const rock=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:0x6e5a6e,flatShading:true,emissive:0x140f1c}));
-rock.position.y=-19;rock.castShadow=true;rock.receiveShadow=true;sc.add(rock);
-const plateau=new THREE.Mesh(new THREE.CylinderGeometry(8.2,7.5,1.1,11),
-new THREE.MeshLambertMaterial({color:0x8a7468,flatShading:true}));
-plateau.position.y=0.1;plateau.receiveShadow=true;plateau.castShadow=true;sc.add(plateau);
-const snow=new THREE.Mesh(new THREE.CylinderGeometry(8.25,8.1,0.28,11),
-new THREE.MeshLambertMaterial({color:0xf2e4ea,flatShading:true,emissive:0x2a1c26}));
-snow.position.y=0.72;snow.receiveShadow=true;sc.add(snow);
+const tex=new THREE.CanvasTexture(c);
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+glow.position.set(-40,42,-95);glow.scale.set(85,85,1);sc.add(glow);
 })();
-// Pegunungan jauh cincin di bawah lautan awan.
+sc.add(new THREE.HemisphereLight(0xdff0ff,0x8a6c4e,1.0));
+sc.add(new THREE.AmbientLight(0xfff1dd,0.2));
+const sun=new THREE.DirectionalLight(0xffdfae,2.55);
+sun.position.set(-24,30,13);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-26;sun.shadow.camera.right=26;
+sun.shadow.camera.top=30;sun.shadow.camera.bottom=-10;
+sun.shadow.radius=2;
+sun.shadow.camera.near=1;sun.shadow.camera.far=80;
+sun.shadow.bias=-0.0006;
+sun.target.position.set(0,8,0);sc.add(sun);sc.add(sun.target);
+// Tanah dasar kota warna pasir-abu hangat.
 (function(){
-const n=26;
-const mesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),
-new THREE.MeshLambertMaterial({color:0x5e5480,flatShading:true,emissive:0x100c1e}),n);
-const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
-for(let i=0;i<n;i++){
-const a=i/n*Math.PI*2+rand()*0.2,dist=78+rand()*55;
-const h=26+rand()*30,w=20+rand()*22;
-e.set(0,rand()*Math.PI,0);q.setFromEuler(e);
-v.set(Math.cos(a)*dist,-34+h/2,Math.sin(a)*dist);sv.set(w,h,w);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(220,160),new THREE.MeshLambertMaterial({color:0xb8a488}));
+g.rotation.x=-Math.PI/2;g.position.set(0,-0.06,-25);g.receiveShadow=true;sc.add(g);
+})();
+// Laut/selat biru baja di kiri tengah + kilau garis halus di permukaan.
+(function(){
+const wc=document.createElement('canvas');wc.width=256;wc.height=256;
+const wx=wc.getContext('2d');
+wx.fillStyle='#3f7cab';wx.fillRect(0,0,256,256);
+const wtones=['#356f9e','#4a86b4','#2f6592','#578fb8','#3a76a6'];
+for(let i=0;i<340;i++){
+wx.fillStyle=wtones[Math.floor(rand()*wtones.length)];
+wx.globalAlpha=0.35+rand()*0.45;
+wx.fillRect(rand()*256,rand()*256,18+rand()*70,2+rand()*4);
+}
+wx.globalAlpha=1;
+const wtex=new THREE.CanvasTexture(wc);
+wtex.wrapS=THREE.RepeatWrapping;wtex.wrapT=THREE.RepeatWrapping;wtex.repeat.set(5,5);
+wtex.colorSpace=THREE.SRGBColorSpace;
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(58,70),new THREE.MeshLambertMaterial({map:wtex,emissive:0x10334c}));
+sea.rotation.x=-Math.PI/2;sea.position.set(-33.8,0.04,-25);sc.add(sea);
+// Garis pantai terang + buih di tepi laut dekat kota.
+const shore=new THREE.Mesh(new THREE.PlaneGeometry(1.6,66),new THREE.MeshLambertMaterial({color:0xd9c49c}));
+shore.rotation.x=-Math.PI/2;shore.position.set(-4.4,0.06,-25);shore.receiveShadow=true;sc.add(shore);
+const foam=new THREE.Mesh(new THREE.PlaneGeometry(0.45,66),new THREE.MeshBasicMaterial({color:0xeaf6fc,transparent:true,opacity:0.8}));
+foam.rotation.x=-Math.PI/2;foam.position.set(-5.35,0.09,-25);sc.add(foam);
+const lineGeo=new THREE.PlaneGeometry(1,0.13);
+const lines=new THREE.InstancedMesh(lineGeo,new THREE.MeshBasicMaterial({color:0xdff2fc,transparent:true,opacity:0.8}),150);
+const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(-Math.PI/2,0,0),v=new THREE.Vector3(),sv=new THREE.Vector3();
+q.setFromEuler(e);
+for(let i=0;i<150;i++){
+v.set(-56+rand()*50,0.1,-56+rand()*62);
+sv.set(1.6+rand()*4.2,1,1);
+m4.compose(v,q,sv);lines.setMatrixAt(i,m4);
+}
+lines.instanceMatrix.needsUpdate=true;sc.add(lines);
+})();
+// Tekstur batu prosedural untuk badan menara: blok kasar cokelat-krem.
+function stoneTexture(){
+const c=document.createElement('canvas');c.width=256;c.height=256;
+const x=c.getContext('2d');
+x.fillStyle='#a98f6f';x.fillRect(0,0,256,256);
+const tones=['#c0a37c','#8f7350','#cdb088','#7d6244','#b3946c','#9c7f5a'];
+let yy=0;
+while(yy<256){
+const hh=20+rand()*14;let xx=-rand()*30;
+while(xx<256){
+const ww=34+rand()*40;
+x.fillStyle=tones[Math.floor(rand()*tones.length)];
+x.fillRect(xx+2,yy+2,ww-4,hh-4);
+x.fillStyle='rgba(255,240,214,0.13)';
+x.fillRect(xx+2,yy+2,ww-4,3);
+xx+=ww;
+}
+yy+=hh;
+}
+const tex=new THREE.CanvasTexture(c);
+tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(3,2.4);
+tex.colorSpace=THREE.SRGBColorSpace;
+return tex;
+}
+// Menara batu silinder mirip Menara Galata di tengah frame.
+(function(){
+const tower=new THREE.Group();
+const body=new THREE.Mesh(
+new THREE.CylinderGeometry(2.15,2.75,17,28,1),
+new THREE.MeshLambertMaterial({map:stoneTexture(),emissive:0x1d140b}));
+body.position.y=8.5;body.castShadow=true;body.receiveShadow=true;tower.add(body);
+// Cincin cornice di bawah balkon.
+const cornice=new THREE.Mesh(new THREE.CylinderGeometry(2.62,2.45,0.55,28),
+new THREE.MeshLambertMaterial({color:0x8f7557}));
+cornice.position.y=17.15;cornice.castShadow=true;cornice.receiveShadow=true;tower.add(cornice);
+// Lantai balkon melingkar + pagar gelap.
+const floor=new THREE.Mesh(new THREE.CylinderGeometry(3.05,2.8,0.4,28),
+new THREE.MeshLambertMaterial({color:0x9a7f5e}));
+floor.position.y=17.6;floor.castShadow=true;tower.add(floor);
+const railMat=new THREE.MeshLambertMaterial({color:0x33302c});
+const posts=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045,0.045,0.85,5),railMat,36);
+const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sv=new THREE.Vector3(1,1,1);
+for(let i=0;i<36;i++){
+const a=i/36*Math.PI*2;
+v.set(Math.cos(a)*2.92,18.2,Math.sin(a)*2.92);
+m4.compose(v,q,sv);posts.setMatrixAt(i,m4);
+}
+posts.instanceMatrix.needsUpdate=true;tower.add(posts);
+const railTop=new THREE.Mesh(new THREE.TorusGeometry(2.92,0.06,6,40),railMat);
+railTop.rotation.x=Math.PI/2;railTop.position.y=18.64;tower.add(railTop);
+// Ruang atas di bawah atap + jendela melengkung gelap.
+const upper=new THREE.Mesh(new THREE.CylinderGeometry(1.95,2.1,2.3,28),
+new THREE.MeshLambertMaterial({map:stoneTexture(),emissive:0x1d140b}));
+upper.position.y=19.0;upper.castShadow=true;tower.add(upper);
+// Atap kerucut cokelat-abu + ujung runcing.
+const roof=new THREE.Mesh(new THREE.ConeGeometry(2.95,5.6,28),
+new THREE.MeshLambertMaterial({color:0x5a4433,flatShading:true,emissive:0x0e0906}));
+roof.position.y=22.9;roof.castShadow=true;tower.add(roof);
+const finial=new THREE.Mesh(new THREE.ConeGeometry(0.22,1.5,10),
+new THREE.MeshLambertMaterial({color:0x4c3e33}));
+finial.position.y=26.3;tower.add(finial);
+const ball=new THREE.Mesh(new THREE.SphereGeometry(0.2,10,8),
+new THREE.MeshLambertMaterial({color:0xc9a24d,emissive:0x4a3408}));
+ball.position.y=25.85;tower.add(ball);
+// Jendela kecil gelap berjajar di badan + ruang atas, instanced.
+const winPos=[];
+for(let row=0;row<7;row++){
+const y=5.2+row*1.75;
+const rad=2.75-(y/17)*0.6+0.03;
+for(let k=-2;k<=2;k++){
+if((row+k)%3===0&&k!==0)continue;
+winPos.push([Math.sin(k*0.52)*rad,y,Math.cos(k*0.52)*rad,k*0.52,0.42,0.72]);
+}
+}
+for(let k=-3;k<=3;k++){
+winPos.push([Math.sin(k*0.45)*2.06,19.1,Math.cos(k*0.45)*2.06,k*0.45,0.5,1.05]);
+}
+const wins=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),
+new THREE.MeshBasicMaterial({color:0x241d16}),winPos.length);
+const e=new THREE.Euler();
+for(let i=0;i<winPos.length;i++){
+const p=winPos[i];
+e.set(0,p[3],0);q.setFromEuler(e);
+v.set(p[0],p[1],p[2]);sv.set(p[4],p[5],1);
+m4.compose(v,q,sv);wins.setMatrixAt(i,m4);
+}
+wins.instanceMatrix.needsUpdate=true;tower.add(wins);
+sc.add(tower);
+})();
+// Bangunan kota: kotak + atap prisma segitiga, semuanya instanced.
+function prismGeometry(){
+const A=[-0.5,0,-0.5],B=[0.5,0,-0.5],C=[0.5,0,0.5],D=[-0.5,0,0.5],E=[-0.5,1,0],F=[0.5,1,0];
+const tris=[D,C,F,D,F,E, B,A,E,B,E,F, A,D,E, C,B,F];
+const pos=[];
+for(const p of tris)pos.push(p[0],p[1],p[2]);
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+const uv=[];
+for(const p of tris)uv.push(p[0]+0.5,p[2]+0.5);
+geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+geo.computeVertexNormals();
+return geo;
+}
+const buildings=[];
+function addBuilding(x,z,w,h,d,ry){
+buildings.push({x:x,z:z,w:w,h:h,d:d,ry:ry||0,
+wall:[0xe8dcc4,0xd9b48f,0xc98d64,0xb8b0a2,0xe2d2b8,0xa87f5f,0xd6c6a8,0xbf9b78][Math.floor(rand()*8)],
+roofH:0.45+rand()*1.8});
+}
+// Latar depan: atap terakota bertumpuk membingkai menara, tepi bawah terpotong.
+// Sisi kiri/kanan lebih tinggi, tengah lebih rendah supaya pangkal menara
+// tertutup tapi badannya tetap dominan.
+const fgRows=[
+{z:17.5,y:-6.5,hMin:11.5,hMax:15},
+{z:13.5,y:-5.5,hMin:9.5,hMax:13},
+{z:9.5,y:-4.5,hMin:7.5,hMax:10.5}
+];
+for(const row of fgRows){
+let x=-19;
+while(x<19){
+const w=2.1+rand()*1.9;
+const cx=x+w/2;
+const edge=Math.min(1,Math.abs(cx)/13);
+let h=row.hMin+(row.hMax-row.hMin)*edge*(0.45+rand()*0.65);
+// Sisi kiri diturunkan bertahap: celah pandang ke laut sejak frame pertama.
+if(cx<-3)h*=Math.max(0.42,0.92-(Math.abs(cx)-3)*0.055)*(0.85+rand()*0.3);
+const b={x:cx,z:row.z+(rand()-0.5)*1.4,w:w,h:h,d:3.2+rand()*1.8,
+ry:(rand()-0.5)*0.2,baseY:row.y,
+wall:[0xe8dcc4,0xd9b48f,0xe2d2b8,0xc98d64,0xd6c6a8,0xb8b0a2][Math.floor(rand()*6)],
+roofH:0.8+rand()*1.7,fg:true};
+buildings.push(b);
+x+=w+0.18+rand()*0.55;
+}
+}
+// Kota padat kanan + latar belakang.
+for(let gx=0;gx<9;gx++)for(let gz=0;gz<10;gz++){
+const x=6.5+gx*3.4+(rand()-0.5)*1.4;
+const z=1-gz*3.6+(rand()-0.5)*1.4;
+if(rand()<0.16)continue;
+addBuilding(x,z,2.1+rand()*1.9,2.4+rand()*7-gz*0.22,2.1+rand()*1.7,(rand()-0.5)*0.28);
+}
+// Tepi pantai kiri: bangunan rendah jarang di sepanjang garis pantai,
+// koridor laut di belakangnya dibiarkan terbuka lebar.
+for(let gz=0;gz<9;gz++){
+const x=-6.4+(rand()-0.5)*1.1;
+const z=-3-gz*4.1+(rand()-0.5)*1.4;
+if(rand()<0.3)continue;
+addBuilding(x,z,2+rand()*1.2,1.7+rand()*1.7,2+rand()*1.1,(rand()-0.5)*0.24);
+}
+// Klaster kota kiri jauh, di belakang laut dekat kota seberang.
+for(let gx=0;gx<4;gx++)for(let gz=0;gz<3;gz++){
+const x=-9-gx*3.4+(rand()-0.5)*1.4;
+const z=-34-gz*3.8+(rand()-0.5)*1.4;
+if(rand()<0.2)continue;
+addBuilding(x,z,2.3+rand()*1.5,2.6+rand()*4.2,2.3+rand()*1.3,(rand()-0.5)*0.24);
+}
+// Garis kota jauh seberang laut: siluet kecil + kubah + menara kecil.
+const farCity=[];
+for(let i=0;i<24;i++){
+farCity.push({x:-42+i*1.75+(rand()-0.5),z:-50+(rand()-0.5)*3,
+w:1.4+rand()*1.3,h:2.2+rand()*4,d:1.6,ry:0,baseY:0,
+wall:0x8fa9ba,roofH:0.5,far:true});
+}
+for(const b of farCity)buildings.push(b);
+(function(){
+function roughTexture(base,line,rows){
+const c=document.createElement('canvas');c.width=128;c.height=128;
+const x=c.getContext('2d');
+x.fillStyle=base;x.fillRect(0,0,128,128);
+for(let i=0;i<1400;i++){
+x.fillStyle=rand()<0.5?'rgba(78,52,30,0.27)':'rgba(255,246,228,0.22)';
+x.fillRect(rand()*128,rand()*128,2+rand()*5,1+rand()*3);
+}
+x.strokeStyle=line;x.lineWidth=2;
+for(let r2=0;r2<=rows;r2++){
+x.beginPath();x.moveTo(0,r2*128/rows);x.lineTo(128,r2*128/rows);x.stroke();
+for(let cx2=0;cx2<4;cx2++){
+const ox=((cx2+(r2%2)*0.5)*32)%128;
+x.beginPath();x.moveTo(ox,r2*128/rows);x.lineTo(ox,(r2+1)*128/rows);x.stroke();
+}
+}
+const tex=new THREE.CanvasTexture(c);
+tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;
+tex.colorSpace=THREE.SRGBColorSpace;
+return tex;
+}
+const boxes=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+new THREE.MeshLambertMaterial({map:roughTexture('#f2e8d8','rgba(105,76,48,0.42)',6),flatShading:true,emissive:0x0c0805}),buildings.length);
+const roofs=new THREE.InstancedMesh(prismGeometry(),
+new THREE.MeshLambertMaterial({map:roughTexture('#f4e2d2','rgba(96,36,12,0.52)',7),flatShading:true,emissive:0x120704}),buildings.length);
+const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color(),hazeCol=new THREE.Color(0xe2d8c2);
+const winList=[];
+const detailBoxes=[];
+for(let i=0;i<buildings.length;i++){
+const b=buildings[i],baseY=b.baseY||0;
+e.set(0,b.ry,0);q.setFromEuler(e);
+v.set(b.x,baseY+b.h/2,b.z);sv.set(b.w,b.h,b.d);
+m4.compose(v,q,sv);boxes.setMatrixAt(i,m4);
+col.setHex(b.wall);
+if(!b.far)col.lerp(new THREE.Color(0xc9b294),0.16);
+const haze=b.fg||b.far?0:Math.min(0.3,Math.max(0,(-b.z-8)/90));
+if(haze>0)col.lerp(hazeCol,haze);
+boxes.setColorAt(i,col);
+v.set(b.x,baseY+b.h,b.z);sv.set(b.w*1.12,b.roofH,b.d*1.12);
+m4.compose(v,q,sv);roofs.setMatrixAt(i,m4);
+if(b.far)col.setHex(0x7e8f9c);
+else{col.setHSL(0.03+rand()*0.045,0.55+rand()*0.17,0.35+rand()*0.18);
+if(haze>0)col.lerp(hazeCol,haze*0.85)}
+roofs.setColorAt(i,col);
+if(b.fg){
+const topY=baseY+b.h,frontZ=b.z+b.d/2;
+// Fascia gelap di tepi atap depan.
+detailBoxes.push([b.x,topY-0.02,frontZ+0.1,b.ry,b.w*1.14,0.2,0.22,0x6b4429]);
+// Cerobong di sebagian atap.
+if(rand2()<0.55)detailBoxes.push([b.x+(rand2()-0.5)*b.w*0.55,topY+b.roofH*0.72,b.z+(rand2()-0.5)*0.5,b.ry,0.46,1.05,0.46,rand2()<0.5?0x9a6a52:0x8d7a68]);
+// Balkon kecil: pelat + pagar depan.
+if(rand2()<0.38&&topY>3.4){
+const bx=b.x+(rand2()-0.5)*b.w*0.4,by=topY-2.75;
+detailBoxes.push([bx,by,frontZ+0.3,b.ry,1.15,0.13,0.62,0xcbb491]);
+detailBoxes.push([bx,by+0.34,frontZ+0.58,b.ry,1.15,0.5,0.07,0x4a3a2c]);
+}
+// Pintu gelap di sebagian dinding depan.
+if(rand2()<0.32&&topY>4.6)detailBoxes.push([b.x+(rand2()-0.5)*b.w*0.45,topY-4.35,frontZ+0.05,b.ry,0.72,1.35,0.1,0x4c3421]);
+}else if(!b.far&&rand2()<0.3){
+detailBoxes.push([b.x+(rand2()-0.5)*b.w*0.5,baseY+b.h+b.roofH*0.7,b.z,b.ry,0.4,0.9,0.4,0x93755e]);
+}
+if(!b.far&&baseY+b.h>2.2){
+const cols=Math.max(1,Math.floor(b.w/(b.fg?0.85:1.05)));
+const rowsW=b.fg?4:Math.max(1,Math.floor(b.h/2.1));
+for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rowsW;cy++){
+if(rand()<(b.fg?0.2:0.45))continue;
+const wy=baseY+b.h-1.25-cy*(b.fg?1.55:1.85)+(b.fg?(rand2()-0.5)*0.18:0);
+if(wy<(b.fg?-3.2:0.7))continue;
+winList.push([b.x-b.w/2+(cx+0.5)*(b.w/cols)+(b.fg?(rand2()-0.5)*0.12:0),wy,b.z+b.d/2+0.04,b.ry,b.fg&&rand2()<0.18?1:0,b.fg?1.15:1]);
+}
+}
+}
+boxes.castShadow=true;boxes.receiveShadow=true;
+roofs.castShadow=true;roofs.receiveShadow=true;
+boxes.instanceMatrix.needsUpdate=true;roofs.instanceMatrix.needsUpdate=true;
+if(boxes.instanceColor)boxes.instanceColor.needsUpdate=true;
+if(roofs.instanceColor)roofs.instanceColor.needsUpdate=true;
+sc.add(boxes);sc.add(roofs);
+const darkWins=winList.filter(function(p){return !p[4]});
+const litWins=winList.filter(function(p){return p[4]});
+function makeWins(list,color){
+const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.42,0.62),
+new THREE.MeshBasicMaterial({color:color}),Math.max(1,list.length));
+for(let i=0;i<list.length;i++){
+const p=list[i];
+e.set(0,p[3],0);q.setFromEuler(e);
+v.set(p[0],p[1],p[2]);sv.set(p[5],p[5],1);
 m4.compose(v,q,sv);mesh.setMatrixAt(i,m4);
-col.setHSL(0.72+rand()*0.06,0.28,0.3+rand()*0.14);mesh.setColorAt(i,col);
+}
+mesh.count=list.length;
+mesh.instanceMatrix.needsUpdate=true;sc.add(mesh);
+}
+makeWins(darkWins,0x2c2620);
+makeWins(litWins,0xffc478);
+// Detail depan instanced satu draw call: fascia, cerobong, balkon, pintu.
+const details=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+new THREE.MeshLambertMaterial({flatShading:true,emissive:0x0c0805}),detailBoxes.length);
+for(let i=0;i<detailBoxes.length;i++){
+const p=detailBoxes[i];
+e.set(0,p[3],0);q.setFromEuler(e);
+v.set(p[0],p[1],p[2]);sv.set(p[4],p[5],p[6]);
+m4.compose(v,q,sv);details.setMatrixAt(i,m4);
+col.setHex(p[7]);details.setColorAt(i,col);
+}
+details.castShadow=true;details.receiveShadow=true;
+details.instanceMatrix.needsUpdate=true;
+if(details.instanceColor)details.instanceColor.needsUpdate=true;
+sc.add(details);
+})();
+// Kubah + menara kecil di kota seberang laut.
+(function(){
+const mat=new THREE.MeshLambertMaterial({color:0x8ba3b2,flatShading:true});
+const dome=new THREE.Mesh(new THREE.SphereGeometry(2.5,14,8,0,Math.PI*2,0,Math.PI/2),mat);
+dome.position.set(-19,3.3,-51);sc.add(dome);
+const drum=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.6,3.3,14),mat);
+drum.position.set(-19,1.65,-51);sc.add(drum);
+const minaret=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.55,10.5,10),mat);
+minaret.position.set(-14.5,5.25,-51);sc.add(minaret);
+const cap=new THREE.Mesh(new THREE.ConeGeometry(0.72,2.4,10),
+new THREE.MeshLambertMaterial({color:0x66798a,flatShading:true}));
+cap.position.set(-14.5,11.7,-51);sc.add(cap);
+})();
+// Aksen siluet kota kanan: kubah + menara kecil sesekali, tetap berkabut.
+(function(){
+const domeSpots=[[15,5.2,-19,1.7],[24,6.4,-27,2.0],[10.5,4.4,-31,1.5],[30,5.6,-14,1.6]];
+const minSpots=[[19.5,-23,10],[27,-33,12],[12.5,-15,8.5]];
+const mat=new THREE.MeshLambertMaterial({color:0xc7a582,flatShading:true,emissive:0x0c0805});
+const roofMat=new THREE.MeshLambertMaterial({color:0x9c6a4e,flatShading:true,emissive:0x0c0805});
+const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sv=new THREE.Vector3();
+const domes=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,8,0,Math.PI*2,0,Math.PI/2),roofMat,domeSpots.length);
+const drums=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1.05,1,14),mat,domeSpots.length);
+domeSpots.forEach(function(p,i){
+v.set(p[0],p[1],p[2]);sv.set(p[3],p[3]*0.85,p[3]);m4.compose(v,q,sv);domes.setMatrixAt(i,m4);
+v.set(p[0],p[1]-1.1,p[2]);sv.set(p[3],2.2,p[3]);m4.compose(v,q,sv);drums.setMatrixAt(i,m4);
+});
+const mins=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.34,0.5,1,10),mat,minSpots.length);
+const caps=new THREE.InstancedMesh(new THREE.ConeGeometry(0.62,1,10),roofMat,minSpots.length);
+minSpots.forEach(function(p,i){
+v.set(p[0],p[2]/2,p[1]);sv.set(1,p[2],1);m4.compose(v,q,sv);mins.setMatrixAt(i,m4);
+v.set(p[0],p[2]+1.0,p[1]);sv.set(1,2.1,1);m4.compose(v,q,sv);caps.setMatrixAt(i,m4);
+});
+for(const mesh of[domes,drums,mins,caps]){mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;sc.add(mesh)}
+})();
+// Awan organik: gumpalan tidak simetris, puff beda ukuran/ketebalan/rona,
+// sebaran tidak teratur, dua lapis sangat tipis jauh dekat horizon.
+(function(){
+const puffs=[];
+const spots=[[-27,34,-62,1.05],[17,38,-70,0.95],[-9,41,-78,0.8],[33,30,-58,0.9],[-38,27,-54,0.75],[8,29,-64,0.7],[-19,23.5,-80,0.42],[24,24.5,-82,0.38],[-33,39,-72,0.65],[38,36,-66,0.7],[2,44,-84,0.55]];
+for(const sp of spots){
+const n=4+Math.floor(rand2()*8);
+const lean=(rand2()-0.5)*3.4;
+for(let i=0;i<n;i++){
+const fx=(rand2()-0.5)*(8+rand2()*7);
+const lift=Math.max(0,1-Math.abs(fx)/7)*(0.4+rand2()*1.9);
+puffs.push([sp[0]+fx,sp[1]+lift*sp[3]+(rand2()-0.5)*1.8+lean*fx*0.07,sp[2]+(rand2()-0.5)*4.5,
+(0.7+rand2()*2.9)*sp[3],0.2+rand2()*0.62,0.65+rand2()*0.7,1.4+rand2()*1.3]);
+}
+}
+const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,9),
+new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xc9d4dc}),puffs.length);
+const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
+for(let i=0;i<puffs.length;i++){
+const p=puffs[i];
+e.set(0,(rand()-0.5)*0.7,(rand()-0.5)*0.16);q.setFromEuler(e);
+v.set(p[0],p[1],p[2]);sv.set(p[3]*p[6],p[3]*p[4],p[3]*p[5]);
+m4.compose(v,q,sv);mesh.setMatrixAt(i,m4);
+if(rand2()<0.3)col.setHSL(0.09,0.32+rand2()*0.2,0.88+rand2()*0.08);else col.setHSL(0.58,0.08+rand2()*0.16,0.88+rand2()*0.11);
+mesh.setColorAt(i,col);
 }
 mesh.instanceMatrix.needsUpdate=true;
 if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 sc.add(mesh);
 })();
-// Lautan awan: bidang bertekstur gumpalan + puff instanced berputar pelan.
-const cloudGroup=new THREE.Group();sc.add(cloudGroup);
+// Burung kecil bentuk v, diam.
 (function(){
-const c=document.createElement('canvas');c.width=256;c.height=256;
-const x=c.getContext('2d');
-x.fillStyle='#cdb4dc';x.fillRect(0,0,256,256);
-const tones=['#e8d2ea','#bfa0d4','#f4e2ee','#d8c2e4','#c2a8d8'];
-for(let i=0;i<260;i++){
-x.fillStyle=tones[Math.floor(rand()*tones.length)];
-x.globalAlpha=0.3+rand()*0.5;
-x.beginPath();x.ellipse(rand()*256,rand()*256,14+rand()*42,6+rand()*14,0,0,Math.PI*2);x.fill();
+const pts=[];
+const birds=[[-13,26.5,-38],[-10,28,-40],[11,28.5,-42],[14.5,27,-39],[-17,25,-36],[-7.5,26.8,-37],[17.5,29.5,-44]];
+for(const b of birds){
+pts.push(b[0]-0.85,b[1]+0.34,b[2],b[0],b[1],b[2]);
+pts.push(b[0],b[1],b[2],b[0]+0.85,b[1]+0.34,b[2]);
 }
-x.globalAlpha=1;
-const tex=new THREE.CanvasTexture(c);
-tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(6,6);
-tex.colorSpace=THREE.SRGBColorSpace;
-const sea=new THREE.Mesh(new THREE.CircleGeometry(175,36),
-new THREE.MeshLambertMaterial({map:tex,emissive:0x2c2038}));
-sea.rotation.x=-Math.PI/2;sea.position.y=-15.5;cloudGroup.add(sea);
-const puffs=[];
-for(let i=0;i<210;i++){
-const a=rand()*Math.PI*2,dist=17+Math.pow(rand(),0.7)*78;
-puffs.push([Math.cos(a)*dist,-15+rand()*3.6,Math.sin(a)*dist,2.2+rand()*5.2]);
-}
-const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,9,7),
-new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x6a5478}),puffs.length);
-const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
-for(let i=0;i<puffs.length;i++){
-const p=puffs[i];
-e.set(0,rand()*Math.PI,0);q.setFromEuler(e);
-v.set(p[0],p[1],p[2]);sv.set(p[3]*(1.5+rand()),p[3]*(0.34+rand()*0.24),p[3]);
-m4.compose(v,q,sv);mesh.setMatrixAt(i,m4);
-col.setHSL(0.8+rand()*0.08,0.32+rand()*0.22,0.78+rand()*0.14);mesh.setColorAt(i,col);
-}
-mesh.instanceMatrix.needsUpdate=true;
-if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-cloudGroup.add(mesh);
-})();
-// Kabut wisps di jalur dolly pembuka (kamera menembusnya).
-const wispGroup=new THREE.Group();sc.add(wispGroup);
-(function(){
-const puffs=[];
-for(let i=0;i<46;i++){
-const side=rand()<0.5?-1:1;
-puffs.push([side*(4+rand()*15),-2+rand()*13,16+rand()*42,2.6+rand()*4.6]);
-}
-const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,9,7),
-new THREE.MeshLambertMaterial({color:0xf0d4e4,emissive:0x7a5a74,transparent:true,opacity:0.82,depthWrite:false}),puffs.length);
-const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sv=new THREE.Vector3();
-for(let i=0;i<puffs.length;i++){
-const p=puffs[i];
-v.set(p[0],p[1],p[2]);sv.set(p[3]*1.8,p[3]*0.42,p[3]);
-m4.compose(v,q,sv);mesh.setMatrixAt(i,m4);
-}
-mesh.instanceMatrix.needsUpdate=true;
-wispGroup.add(mesh);
-})();
-// Kantor pos merah kecil + kotak pos + papan nama.
-const mailboxTop=new THREE.Vector3(3.4,2.35,3.6);
-(function(){
-const g=new THREE.Group();
-const wall=new THREE.Mesh(new THREE.BoxGeometry(4.6,3.1,3.8),
-new THREE.MeshLambertMaterial({color:0xc23a30,flatShading:true,emissive:0x2a0a08}));
-wall.position.set(-0.8,2.35,-0.6);wall.castShadow=true;wall.receiveShadow=true;g.add(wall);
-const roofGeo=(function(){
-const A=[-0.5,0,-0.5],B=[0.5,0,-0.5],C=[0.5,0,0.5],D=[-0.5,0,0.5],E=[-0.5,1,0],F=[0.5,1,0];
-const tris=[D,C,F,D,F,E,B,A,E,B,E,F,A,D,E,C,B,F];
-const pos=[];for(const p of tris)pos.push(p[0],p[1],p[2]);
 const geo=new THREE.BufferGeometry();
-geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-geo.computeVertexNormals();return geo;
+geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+sc.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x22303e})));
 })();
-const roof=new THREE.Mesh(roofGeo,new THREE.MeshLambertMaterial({color:0x4a3040,flatShading:true,emissive:0x120a10}));
-roof.scale.set(5.6,1.9,4.8);roof.position.set(-0.8,3.9,-0.6);roof.castShadow=true;g.add(roof);
-const door=new THREE.Mesh(new THREE.PlaneGeometry(0.95,1.9),new THREE.MeshBasicMaterial({color:0x3a2018}));
-door.position.set(-0.8,1.75,1.32);g.add(door);
-const winMat=new THREE.MeshBasicMaterial({color:0xffd98a});
-for(const wx of[-2.3,0.7]){
-const win=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.8),winMat);
-win.position.set(wx,2.75,1.32);g.add(win);
-const frame=new THREE.Mesh(new THREE.PlaneGeometry(0.98,0.98),new THREE.MeshBasicMaterial({color:0xf4e8d8}));
-frame.position.set(wx,2.75,1.31);g.add(frame);
-}
-const lamp=new THREE.PointLight(0xffc478,26,17,1.8);
-lamp.position.set(-0.8,3.1,3.4);g.add(lamp);
-const signC=document.createElement('canvas');signC.width=512;signC.height=128;
-const sx=signC.getContext('2d');
-sx.fillStyle='#f7ecd8';sx.fillRect(0,0,512,128);
-sx.strokeStyle='#c23a30';sx.lineWidth=10;sx.strokeRect(8,8,496,112);
-sx.fillStyle='#a02a22';sx.font='bold 62px sans-serif';sx.textAlign='center';sx.textBaseline='middle';
-sx.fillText('KANTOR POS',256,68);
-const signTex=new THREE.CanvasTexture(signC);signTex.colorSpace=THREE.SRGBColorSpace;
-const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.4,0.85),new THREE.MeshBasicMaterial({map:signTex}));
-sign.position.set(-0.8,4.15,1.95);sign.rotation.x=-0.18;g.add(sign);
-// Kotak pos merah di tiang.
-const post=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,1.3,8),
-new THREE.MeshLambertMaterial({color:0x4a3a34}));
-post.position.set(3.4,1.45,3.6);post.castShadow=true;g.add(post);
-const box=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.85,0.7),
-new THREE.MeshLambertMaterial({color:0xd83a2e,flatShading:true,emissive:0x300c08}));
-box.position.set(3.4,1.95,3.6);box.castShadow=true;g.add(box);
-const slot=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.09),new THREE.MeshBasicMaterial({color:0x2a1410}));
-slot.position.set(3.4,2.18,3.96);g.add(slot);
-sc.add(g);
-})();
-// Pinus miring ikonik di puncak.
-(function(){
-const spots=[[-5.6,0.8,-2.6,1.15,0.22],[5.2,0.8,-3.4,0.95,-0.18],[-4.6,0.8,3.4,0.8,0.3],[6.1,0.8,1.6,0.7,-0.26],[-6.4,0.8,0.4,0.62,0.14]];
-const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14,0.22,1,7),
-new THREE.MeshLambertMaterial({color:0x5a4030,flatShading:true}),spots.length);
-const layers=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,9),
-new THREE.MeshLambertMaterial({color:0x2e5a4a,flatShading:true,emissive:0x0a1c14}),spots.length*3);
-const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3();
-let li=0;
-spots.forEach(function(p,i){
-const lean=p[4];
-e.set(0,0,lean);q.setFromEuler(e);
-v.set(p[0]-Math.sin(lean)*1.1*p[3],p[1]+1.1*p[3],p[2]);sv.set(p[3],2.2*p[3],p[3]);
-m4.compose(v,q,sv);trunks.setMatrixAt(i,m4);
-for(let k=0;k<3;k++){
-const ly=p[1]+(2.0+k*1.05)*p[3];
-v.set(p[0]-Math.sin(lean)*(ly-p[1]),ly,p[2]);
-sv.set((1.65-k*0.42)*p[3],1.7*p[3],(1.65-k*0.42)*p[3]);
-m4.compose(v,q,sv);layers.setMatrixAt(li++,m4);
-}
-});
-trunks.instanceMatrix.needsUpdate=true;layers.instanceMatrix.needsUpdate=true;
-trunks.castShadow=true;layers.castShadow=true;
-sc.add(trunks);sc.add(layers);
-})();
-// Jalur tangga berkelok menuruni lereng depan (+z).
-function stairPoint(u,out){
-const x=Math.sin(u*Math.PI*5)*(13.5*(1-u)+1.6);
-const z=25-18.5*u;
-const y=-27+27.8*u;
-out.set(x,y,z);return out;
-}
-(function(){
-const n=240;
-const steps=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
-new THREE.MeshLambertMaterial({color:0x9a8a92,flatShading:true,emissive:0x18121c}),n);
-const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),v2=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color();
-const up=new THREE.Vector3(0,1,0),dir=new THREE.Vector3(),mtx=new THREE.Matrix4();
-for(let i=0;i<n;i++){
-const u=i/(n-1);
-stairPoint(u,v);stairPoint(Math.min(1,u+0.01),v2);
-dir.subVectors(v2,v).normalize();
-mtx.lookAt(new THREE.Vector3(0,0,0),dir,up);
-q.setFromRotationMatrix(mtx);
-sv.set(2.5,0.34,1.15);
-m4.compose(v,q,sv);steps.setMatrixAt(i,m4);
-col.setHSL(0.85,0.08+rand()*0.08,0.52+rand()*0.16);steps.setColorAt(i,col);
-}
-steps.instanceMatrix.needsUpdate=true;
-if(steps.instanceColor)steps.instanceColor.needsUpdate=true;
-steps.castShadow=true;steps.receiveShadow=true;
-sc.add(steps);
-// Gerbang kecil di tengah tangga + lentera menyala di sepanjang jalur.
-const gateMat=new THREE.MeshLambertMaterial({color:0xa8342c,flatShading:true,emissive:0x240806});
-for(const gu of[0.34,0.67]){
-stairPoint(gu,v);stairPoint(gu+0.01,v2);
-dir.subVectors(v2,v);const ang=Math.atan2(dir.x,dir.z);
-const gate=new THREE.Group();
-for(const side of[-1.7,1.7]){
-const pillar=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.24,3.6,9),gateMat);
-pillar.position.set(side,1.8,0);pillar.castShadow=true;gate.add(pillar);
-}
-const beam=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.42,0.5),gateMat);
-beam.position.y=3.75;beam.castShadow=true;gate.add(beam);
-const beam2=new THREE.Mesh(new THREE.BoxGeometry(3.9,0.3,0.4),gateMat);
-beam2.position.y=3.05;gate.add(beam2);
-gate.position.copy(v);gate.rotation.y=ang;
-sc.add(gate);
-}
-const lanterns=new THREE.InstancedMesh(new THREE.SphereGeometry(0.21,9,7),
-new THREE.MeshBasicMaterial({color:0xffc478}),26);
-for(let i=0;i<26;i++){
-const u=0.04+i/25*0.92;
-stairPoint(u,v);
-const side=i%2===0?1.55:-1.55;
-v.x+=side;v.y+=0.75;
-m4.compose(v,new THREE.Quaternion(),new THREE.Vector3(1,1.25,1));
-lanterns.setMatrixAt(i,m4);
-}
-lanterns.instanceMatrix.needsUpdate=true;
-sc.add(lanterns);
-})();
-// Tukang pos kapsul sederhana + tas surat + topi.
-const postman=new THREE.Group();
-(function(){
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.34,0.62,4,10),
-new THREE.MeshLambertMaterial({color:0x2e6a4e,emissive:0x0a2016}));
-body.position.y=0.85;body.castShadow=true;postman.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(0.27,12,10),
-new THREE.MeshLambertMaterial({color:0xf0c8a0,emissive:0x2a1a0e}));
-head.position.y=1.62;head.castShadow=true;postman.add(head);
-const hat=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.38,0.2,12),
-new THREE.MeshLambertMaterial({color:0xc23a30,emissive:0x280a08}));
-hat.position.y=1.86;postman.add(hat);
-const bag=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.52,0.3),
-new THREE.MeshLambertMaterial({color:0x8a5a34,flatShading:true,emissive:0x1e1206}));
-bag.position.set(0.42,0.95,0.1);bag.rotation.z=-0.15;bag.castShadow=true;postman.add(bag);
-const scarf=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.09,7,14),
-new THREE.MeshLambertMaterial({color:0xe8b13a,emissive:0x2e1e04}));
-scarf.rotation.x=Math.PI/2;scarf.position.y=1.38;postman.add(scarf);
-sc.add(postman);
-})();
-function postmanU(t){
-if(t<15)return 0.1;
-if(t>25)return 0.88;
-return lerp(0.1,0.88,sstep((t-15)/10));
-}
-const _pv=new THREE.Vector3(),_pv2=new THREE.Vector3();
-function postmanPos(t,out){
-stairPoint(postmanU(t),out);
-out.y+=0.2+Math.abs(Math.sin(t*5.2))*0.09;
-return out;
-}
-// Jejak partikel cahaya tukang pos.
-let trailGeo,trailMat;
-(function(){
-const n=130;
-trailGeo=new THREE.BufferGeometry();
-trailGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
-trailMat=new THREE.PointsMaterial({color:0xffd98a,size:0.32,map:glowTexture('rgba(255,220,150,1)','rgba(255,180,90,0.4)'),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
-sc.add(new THREE.Points(trailGeo,trailMat));
-})();
-// Amplop pastel beterbangan + amplop utama.
-const envCount=16;
-const envelopes=new THREE.InstancedMesh(new THREE.BoxGeometry(0.72,0.48,0.045),
-new THREE.MeshLambertMaterial({flatShading:true,emissive:0x2a2026}),envCount);
-envelopes.castShadow=true;sc.add(envelopes);
-const envSeed=[];
-for(let i=0;i<envCount;i++)envSeed.push([rand()*Math.PI*2,0.6+rand()*1.8,rand()*2.4,0.7+rand()*0.9]);
-(function(){
-const col=new THREE.Color();
-for(let i=0;i<envCount;i++){
-col.setHSL(rand(),0.55,0.8);envelopes.setColorAt(i,col);
-}
-if(envelopes.instanceColor)envelopes.instanceColor.needsUpdate=true;
-})();
-const heroEnv=(function(){
-const c=document.createElement('canvas');c.width=256;c.height=176;
-const x=c.getContext('2d');
-x.fillStyle='#fdf6e8';x.fillRect(0,0,256,176);
-x.strokeStyle='#c23a30';x.lineWidth=7;
-for(let i=-4;i<12;i++){
-x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32+18,20);x.stroke();
-x.beginPath();x.moveTo(i*32,176);x.lineTo(i*32+18,156);x.stroke();
-}
-x.strokeStyle='#b8a488';x.lineWidth=4;
-x.beginPath();x.moveTo(0,0);x.lineTo(128,96);x.lineTo(256,0);x.stroke();
-x.fillStyle='#c23a30';x.beginPath();x.arc(128,96,17,0,Math.PI*2);x.fill();
-const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-const mesh=new THREE.Mesh(new THREE.BoxGeometry(1.05,0.72,0.06),
-new THREE.MeshLambertMaterial({map:tex,emissive:0x33261a}));
-mesh.castShadow=true;sc.add(mesh);return mesh;
-})();
-function heroEnvPos(t,out){
-if(t<25){postmanPos(t,out);out.x+=0.45;out.y+=1.0;return out}
-if(t<35){
-const k=sstep((t-25)/10);
-postmanPos(25,_pv);_pv.y+=1.2;
-const cx=lerp(_pv.x,2.2,k),cy=lerp(_pv.y,8.5,k)+Math.sin(k*Math.PI)*3.2,cz=lerp(_pv.z,7.5,k);
-const a=t*1.7;
-out.set(cx+Math.cos(a)*2.3*(1-k*0.55),cy+Math.sin(t*2.3)*0.55,cz+Math.sin(a)*2.3*(1-k*0.55));
-return out;
-}
-const k=sstep((t-35)/2.6);
-out.set(lerp(2.2,mailboxTop.x,k),lerp(8.5,mailboxTop.y+0.12,k)+Math.sin(k*Math.PI)*0.8,lerp(7.5,mailboxTop.z,k));
-return out;
-}
-// Kunang-kunang emas di penutup.
-let fireGeo,fireMat;
-const fireSeed=[];
-(function(){
-const n=220,pos=new Float32Array(n*3);
-for(let i=0;i<n;i++){
-fireSeed.push([rand()*Math.PI*2,4+rand()*15,-3+rand()*11,0.4+rand()*1.1]);
-pos[i*3]=0;pos[i*3+1]=-50;pos[i*3+2]=0;
-}
-fireGeo=new THREE.BufferGeometry();
-fireGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-fireMat=new THREE.PointsMaterial({color:0xffd98a,size:0.3,map:glowTexture('rgba(255,230,160,1)','rgba(255,190,90,0.4)'),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
-sc.add(new THREE.Points(fireGeo,fireMat));
-})();
-// Caption overlay bawah + judul akhir.
+// Label kiri atas seperti referensi: lingkaran oranye nomor 3 + teks,
+// dirender sebagai overlay ortografis supaya ikut terekam di MP4.
 const overlay=new THREE.Scene();
 const overlayCam=new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,-10,10);
-const capCanvas=document.createElement('canvas');capCanvas.width=1080;capCanvas.height=600;
-const capCtx=capCanvas.getContext('2d');
-const capTex=new THREE.CanvasTexture(capCanvas);capTex.colorSpace=THREE.SRGBColorSpace;
-const capMesh=new THREE.Mesh(new THREE.PlaneGeometry(1080,600),
-new THREE.MeshBasicMaterial({map:capTex,transparent:true,depthTest:false,depthWrite:false}));
-capMesh.position.set(0,-H/2+300,0);overlay.add(capMesh);
-const captions=[
-[0,7,'Kantor pos ini ada di atas awan.'],
-[7,15,'Di puncak Gunung Taishan, Tiongkok. 1.545 meter di atas laut.'],
-[15,25,'Setiap hari, tukang pos menaiki 6.660 anak tangga...'],
-[25,35,'...hanya untuk mengantar surat, dari bumi ke langit.'],
-[35,45,'Orang-orang mengirim harapan, karena dari sini langit terasa lebih dekat.']
-];
-let capKey='';
-function drawCaption(t){
-let text='',alpha=0;
-for(const c of captions){
-if(t>=c[0]&&t<c[1]){
-text=c[2];
-alpha=Math.min(sstep((t-c[0])/0.7),sstep((c[1]-t)/0.7));
-break;
-}
-}
-const titleAlpha=t>40?sstep((t-40)/1.6):0;
-const key=text+'|'+Math.round(alpha*20)+'|'+Math.round(titleAlpha*20);
-if(key===capKey)return;
-capKey=key;
-const x=capCtx;
-x.clearRect(0,0,1080,600);
-if(titleAlpha>0.01){
-x.globalAlpha=titleAlpha;
-x.font='bold 80px sans-serif';x.textAlign='center';x.textBaseline='middle';
-x.shadowColor='rgba(40,16,40,0.85)';x.shadowBlur=20;
-x.fillStyle='#fff3da';
-x.fillText('Pos Terakhir di Atas Awan',540,88);
-x.shadowBlur=0;
-}
-if(alpha>0.01&&text){
-x.globalAlpha=alpha;
-x.font='bold 62px sans-serif';x.textAlign='center';x.textBaseline='middle';
-const words=text.split(' '),lines=[];let line='';
-for(const w of words){
-const test=line?line+' '+w:w;
-if(x.measureText(test).width>904&&line){lines.push(line);line=w}else line=test;
-}
-if(line)lines.push(line);
-const boxH=lines.length*84+68,boxY=600-boxH-52;
-x.fillStyle='rgba(24,14,34,0.62)';
-x.beginPath();
-if(x.roundRect)x.roundRect(60,boxY,960,boxH,36);else x.rect(60,boxY,960,boxH);
-x.fill();
-x.fillStyle='#ffffff';
-x.shadowColor='rgba(0,0,0,0.6)';x.shadowBlur=10;
-lines.forEach(function(ln,i){x.fillText(ln,540,boxY+boxH/2+(i-(lines.length-1)/2)*84)});
-x.shadowBlur=0;
-}
-x.globalAlpha=1;
-capTex.needsUpdate=true;
-}
-// Kamera: keyframe posisi/target, interpolasi smoothstep antar kunci.
-function camPose(t,pos,tgt){
-const keys=[];
-keys.push([0,new THREE.Vector3(0,7,60),new THREE.Vector3(0,2,0)]);
-keys.push([7,new THREE.Vector3(7,5.5,33),new THREE.Vector3(0,2.2,0)]);
-for(let i=0;i<=3;i++){
-const tt=7+i*2,a=lerp(0.21,0.84,i/3);
-keys.push([tt,new THREE.Vector3(Math.sin(a)*35,7.5+Math.sin(i/4*Math.PI)*2.5,Math.cos(a)*35),new THREE.Vector3(0,1.2,0)]);
-}
-for(let i=0;i<=5;i++){
-const tt=15+i*2;
-postmanPos(tt,_pv);
-keys.push([tt,new THREE.Vector3(_pv.x+8.5,_pv.y+4.2,_pv.z+13.5),new THREE.Vector3(_pv.x,_pv.y+1.1,_pv.z)]);
-}
-for(let i=1;i<=5;i++){
-const tt=25+i*2;
-heroEnvPos(tt,_pv);
-keys.push([tt,new THREE.Vector3(_pv.x+7.5,_pv.y+3.2,_pv.z+14.5),new THREE.Vector3(_pv.x,_pv.y,_pv.z)]);
-}
-keys.push([38,new THREE.Vector3(9,8,30),new THREE.Vector3(1,3,1)]);
-keys.push([45,new THREE.Vector3(-11,15,47),new THREE.Vector3(0,2.5,0)]);
-let a=keys[0],b=keys[keys.length-1];
-for(let i=0;i<keys.length-1;i++){
-if(t>=keys[i][0]&&t<=keys[i+1][0]){a=keys[i];b=keys[i+1];break}
-}
-const k=b[0]>a[0]?sstep((t-a[0])/(b[0]-a[0])):0;
-pos.lerpVectors(a[1],b[1],k);
-tgt.lerpVectors(a[2],b[2],k);
-}
-const dawnTop0=new THREE.Color(0x2e2a5e),dawnTop1=new THREE.Color(0x6a9fd8);
-const dawnMid0=new THREE.Color(0x8a6bb8),dawnMid1=new THREE.Color(0xf2b98a);
-const dawnBot0=new THREE.Color(0xe8a8c0),dawnBot1=new THREE.Color(0xffd9a0);
-const fog0=new THREE.Color(0xd9b8d4),fog1=new THREE.Color(0xf4cf9e);
-const _cp=new THREE.Vector3(),_ct=new THREE.Vector3(),_m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_sv=new THREE.Vector3(1,1,1);
+(function(){
+const c=document.createElement('canvas');c.width=640;c.height=200;
+const x=c.getContext('2d');
+x.clearRect(0,0,640,200);
+x.beginPath();x.arc(72,78,54,0,Math.PI*2);
+x.fillStyle='#f07818';x.fill();
+x.lineWidth=5;x.strokeStyle='rgba(255,255,255,0.9)';x.stroke();
+x.fillStyle='#ffffff';x.font='bold 74px sans-serif';
+x.textAlign='center';x.textBaseline='middle';
+x.fillText('3',72,82);
+x.textAlign='left';
+x.shadowColor='rgba(255,255,255,0.85)';x.shadowBlur=6;
+x.fillStyle='#17324a';x.font='bold 66px sans-serif';
+x.fillText('Three.js',148,72);
+x.fillStyle='#33506b';x.font='34px sans-serif';
+x.fillText('tarayıcıda gerçek zamanlı 3D',150,132);
+const tex=new THREE.CanvasTexture(c);
+tex.colorSpace=THREE.SRGBColorSpace;
+const label=new THREE.Mesh(new THREE.PlaneGeometry(300,93.75),
+new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));
+label.position.set(-W/2+18+150,H/2-16-46.9,0);
+overlay.add(label);
+})();
+// Gerakan satu-satunya: push-in kamera sangat lambat dan konstan 12 detik,
+// frame akhir sekitar 15% lebih rapat, menara tetap di tengah.
 function updateScene(t){
-const dawn=sstep((t-30)/13);
-skyUni.top.value.copy(dawnTop0).lerp(dawnTop1,dawn);
-skyUni.mid.value.copy(dawnMid0).lerp(dawnMid1,dawn);
-skyUni.bot.value.copy(dawnBot0).lerp(dawnBot1,dawn);
-sc.fog.color.copy(fog0).lerp(fog1,dawn);
-const reveal=sstep(t/6.5);
-sc.fog.near=lerp(5,46,reveal);
-sc.fog.far=lerp(52,175,reveal);
-starMat.opacity=0.9*(1-dawn);
-moon.material.opacity=1;
-sunGlow.material.opacity=dawn*0.95;
-sunGlow.position.y=lerp(-8,16,dawn);
-sun.intensity=lerp(0.7,2.5,dawn);
-sun.position.set(lerp(40,46,dawn),lerp(12,30,dawn),26);
-hemi.intensity=lerp(0.85,1.05,dawn);
-cloudGroup.rotation.y=t*0.0045;
-wispGroup.position.x=Math.sin(t*0.24)*1.6;
-wispGroup.children[0].material.opacity=0.82*(1-sstep((t-6)/3));
-// Tukang pos.
-postmanPos(t,_pv);
-postman.position.copy(_pv);
-postmanPos(Math.min(DUR,t+0.4),_pv2);
-postman.rotation.y=Math.atan2(_pv2.x-_pv.x,_pv2.z-_pv.z);
-postman.rotation.z=Math.sin(t*5.2)*0.05;
-// Jejak cahaya.
-const tp=trailGeo.attributes.position;
-for(let i=0;i<tp.count;i++){
-postmanPos(Math.max(0,t-i*0.045),_v);
-_v.y+=0.9+Math.sin(i*0.7+t*3)*0.14;
-tp.setXYZ(i,_v.x,_v.y,_v.z);
+const k=t/DUR;
+const dist=34-(34*0.15)*k;
+cam.position.set(0,13.6-0.5*k,dist);
+cam.lookAt(0,12.3,0);
 }
-tp.needsUpdate=true;
-trailMat.opacity=0.75*sstep((t-14)/1.5)*(1-sstep((t-26)/2));
-// Amplop beterbangan.
-const envK=sstep((t-25)/1.2)*(1-sstep((t-36.5)/2.5));
-heroEnvPos(t,_pv);
-for(let i=0;i<envCount;i++){
-const sd=envSeed[i];
-const a=t*sd[3]+sd[0];
-_v.set(_pv.x+Math.cos(a)*(1.6+sd[1]*1.7),_pv.y+Math.sin(t*1.9+sd[0])*1.1+sd[2]*0.5,_pv.z+Math.sin(a)*(1.6+sd[1]*1.7));
-_e.set(Math.sin(t*2.6+sd[0])*0.9,a,Math.cos(t*2.2+sd[0])*0.7);_q.setFromEuler(_e);
-const sc2=Math.max(0.001,envK);
-_sv.set(sc2,sc2,sc2);
-_m4.compose(_v,_q,_sv);envelopes.setMatrixAt(i,_m4);
-}
-envelopes.instanceMatrix.needsUpdate=true;
-envelopes.visible=envK>0.01;
-heroEnv.position.copy(_pv);
-if(t<35){
-_e.set(Math.sin(t*2.4)*0.55,t*1.7+Math.PI/2,Math.cos(t*2.0)*0.45);_q.setFromEuler(_e);
-heroEnv.quaternion.copy(_q);
-}else{
-_e.set(-0.12,0.25,0);_q.setFromEuler(_e);
-heroEnv.quaternion.slerp(_q,0.12);
-}
-// Kunang-kunang.
-const fp=fireGeo.attributes.position;
-for(let i=0;i<fp.count;i++){
-const sd=fireSeed[i];
-const a=sd[0]+t*0.12*sd[3];
-fp.setXYZ(i,Math.cos(a)*sd[1],sd[2]+Math.sin(t*sd[3]+sd[0])*0.9,Math.sin(a)*sd[1]*0.8+3);
-}
-fp.needsUpdate=true;
-fireMat.opacity=0.9*sstep((t-34)/3);
-camPose(t,_cp,_ct);
-cam.position.copy(_cp);
-cam.lookAt(_ct);
-drawCaption(t);
-}
-// Encoder WebCodecs + muxer MP4, pola pipeline skill.
+// Encoder WebCodecs + muxer MP4, pola sama seperti tes kubus.
 let cfg=null;
 for(const codec of['avc1.640028','avc1.4d4028','avc1.42001f']){
 const c={codec:codec,width:W,height:H,bitrate:12000000,framerate:FPS,latencyMode:'quality',avc:{format:'avc'}};
@@ -586,8 +502,8 @@ rd.clearDepth();
 rd.render(overlay,overlayCam);
 while(enc.encodeQueueSize>4)await new Promise(x=>setTimeout(x,5));
 const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});
-enc.encode(f,{keyFrame:i%150===0});f.close();ms.push(performance.now()-st);
-if(i%30===0)s.textContent='Frame '+(i+1)+'/'+N;if(err)throw err}
+enc.encode(f,{keyFrame:i===0});f.close();ms.push(performance.now()-st);
+s.textContent='Frame '+(i+1)+'/'+N;if(err)throw err}
 await enc.flush();enc.close();if(err)throw err;mux.finalize();
 const blob=new Blob([mux.target.buffer],{type:'video/mp4'}),url=URL.createObjectURL(blob);
 const v=document.getElementById('v');v.src=url;
@@ -600,6 +516,5 @@ s.textContent=out.ok?'BERHASIL: '+N+' frame jadi MP4 '+Math.round(blob.size/1024
 d.click();
 }catch(e){document.title='TES GAGAL';s.textContent='GAGAL: '+e.message;r.textContent=String(e.stack||e)}
 })();
-</script>
-</body>
-</html>
+
+</script></body></html>
