@@ -9,6 +9,8 @@ document.body.style.cssText='font-family:sans-serif;background:#101820;color:#ff
 document.body.innerHTML='<h3>Preview Warkop - Cerita Utang</h3><p id=s>Menyiapkan</p><canvas id=c width=540 height=960 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-warkop-preview.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
+const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
+const M=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs');
 const W=540,H=960,FPS=30,N=240,DUR=N/FPS,t0=performance.now();
 // Acak deterministik: seed tetap supaya render ulang selalu sama.
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
@@ -468,7 +470,7 @@ box(streetSet,56,0.16,8.5,0x34373d,0,0.08,17.6); // aspal
 for(let i=-6;i<=6;i++)box(streetSet,2.2,0.05,0.28,0xf5f2e8,i*4.2,0.19,17.6);
 for(let i=-8;i<=8;i++)box(streetSet,0.08,0.04,4.4,0x8f897c,i*3.2,0.24,11.2);
 // deret toko/warung di belakang trotoar
-const shops=[[-13,0xe8dcc4,'TOKO'],[-6.5,0xf0c987,'WARUNG KOPI'],[0.5,0xd9e6ee,'TOKO BUKU'],[7.5,0xe8b7a0,'BENGKEL'],[14,0xd6c6a8,'TOKO']];
+const shops=[[-13,0xe8dcc4,'TOKO'],[-6.5,0xd9e6ee,'TOKO BUKU'],[0,0xf0c987,'WARUNG KOPI'],[6.5,0xe8b7a0,'BENGKEL'],[13,0xd6c6a8,'TOKO']];
 for(const sh of shops){
 box(streetSet,6.4,6.8,2.2,sh[1],sh[0],3.4,7.6);
 box(streetSet,6.9,0.5,2.8,0x8a4a32,sh[0],7.05,7.6);
@@ -481,9 +483,9 @@ const awn=box(streetSet,6.2,0.14,1.9,sh[2]==='WARUNG KOPI'?0xc23b3b:0x2b7a9e,sh[
 awn.rotation.x=0.38;
 }
 // meja + bangku + peti warung
-box(streetSet,2.4,0.16,1.2,0x8a6a4a,-6.5,1.05,10.1);
-for(const dx of[-1,1])box(streetSet,0.16,1.0,1.0,0x6b4e33,-6.5+dx,0.5,10.1);
-box(streetSet,2.2,0.14,0.55,0xa87f5f,-6.5,0.55,11.15);
+box(streetSet,2.4,0.16,1.2,0x8a6a4a,-3.4,1.05,10.1);
+for(const dx of[-1,1])box(streetSet,0.16,1.0,1.0,0x6b4e33,-3.4+dx,0.5,10.1);
+box(streetSet,2.2,0.14,0.55,0xa87f5f,-3.4,0.55,11.15);
 box(streetSet,1.0,1.0,1.0,0xb08954,4.9,0.72,10.3,0.3);
 box(streetSet,0.85,0.85,0.85,0x9a7648,5.8,0.64,10.0,-0.2);
 lamp(streetSet,-9.5,13.6,duskBulbs);lamp(streetSet,9.5,13.6,duskBulbs);
@@ -493,7 +495,7 @@ lamp(streetSet,-9.5,13.6,duskBulbs);lamp(streetSet,9.5,13.6,duskBulbs);
 box(streetSet,2.7,0.14,1.45,0x2b9df4,0,1.12,12.9);
 for(const dx of[-1.15,1.15])for(const dz of[-0.55,0.55])
 box(streetSet,0.14,1.05,0.14,0x1d6fa8,dx,0.55,12.9+dz);
-for(const dx of[-1.9,1.9])box(streetSet,0.85,0.12,0.85,0xe84a6a,dx,0.52,12.9);
+for(const dx of[-0.95,0.95])box(streetSet,0.85,0.12,0.85,0xe84a6a,dx,0.52,14.35);
 for(const dx of[-0.65,0.65]){
 const glass=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.17,0.42,14),
 new THREE.MeshStandardMaterial({color:0xdff2fc,transparent:true,opacity:0.45,roughness:0.15}));
@@ -683,7 +685,7 @@ cone.rotation.z=sp[3];
 }
 for(let i=0;i<5;i++){
 const fx=-0.44+i*0.22;
-const fringe=add(headG,new THREE.ConeGeometry(0.16,0.5,8),hair,fx,0.42-Math.abs(i-2)*0.05,0.52);
+const fringe=add(headG,new THREE.ConeGeometry(0.15,0.36,8),hair,fx,0.6-Math.abs(i-2)*0.04,0.5);
 fringe.rotation.z=Math.PI+(i-2)*0.22;fringe.rotation.x=-0.25;
 }
 // Kacamata hitam (teman, adegan motor/perahu).
@@ -772,9 +774,9 @@ x.strokeStyle='#a31342';x.lineWidth=6;x.stroke();
 x.fillStyle='#8e0f38';x.font='bold 72px sans-serif';x.textAlign='center';
 x.fillText('Rp',392,152);
 const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-const bill=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.75),
+const bill=new THREE.Mesh(new THREE.PlaneGeometry(1.2,0.6),
 new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
-bill.position.set(0.15,-1.0,0.3);bill.rotation.set(-0.3,0.2,0.5);
+bill.position.set(-0.12,-0.92,0.35);bill.rotation.set(-0.25,0.15,0.35);
 teman.userData.armR.add(bill);
 teman.userData.money=bill;
 })();
@@ -998,7 +1000,7 @@ x.shadowBlur=0;
 x.globalAlpha=1;capTex.needsUpdate=true;
 }
 // Kamera halus antar adegan.
-const camKeys=[[0,0,3.4,24,0,2.5],[8,0,3.1,20.5,0,2.5]];
+const camKeys=[[0,0,3.6,28.5,0,2.7],[8,0,3.4,25.5,0,2.7]];
 function camAt(t){
 let a=camKeys[0],b=camKeys[camKeys.length-1];
 for(let i=0;i<camKeys.length-1;i++)
@@ -1032,14 +1034,14 @@ teman.userData.angryEyes.visible=false;
 teman.userData.happyEyes.visible=true;
 teman.userData.mainMat.color.setHex(teman.userData.mainOrig);
 bubbleBesok.visible=true;
-bubbleBesok.position.set(2.7,5.3+Math.sin(t*3)*0.1,12.5);
+bubbleBesok.position.set(0.7,5.6+Math.sin(t*3)*0.08,12.5);
 const pb=0.6+0.4*sstep((t-0.3)/0.45);
-bubbleBesok.scale.set(4.8*pb,2.25*pb,1);
+bubbleBesok.scale.set(3.5*pb,1.64*pb,1);
 // Berdiri di tanah trotoar mengapit meja plastik warkop.
-penagih.position.set(-2.0,0.22+Math.abs(Math.sin(t*3))*0.08,12);
+penagih.position.set(-1.8,0.22+Math.abs(Math.sin(t*3))*0.08,12);
 penagih.rotation.set(0,0.35,0);penagih.scale.setScalar(1);
 animateChar(penagih,t,'point');
-teman.position.set(2.0,0.22,12);
+teman.position.set(1.8,0.22,12);
 teman.rotation.set(0,-0.35,0);teman.scale.setScalar(1);
 animateChar(teman,t,'wave');
 }
@@ -1076,5 +1078,4 @@ s.textContent=out.ok?'BERHASIL: '+N+' frame jadi MP4 '+Math.round(blob.size/1024
 d.click();
 }catch(e){document.title='TES GAGAL';s.textContent='GAGAL: '+e.message;r.textContent=String(e.stack||e)}
 })();
-
 </script></body></html>
