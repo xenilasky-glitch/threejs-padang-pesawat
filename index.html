@@ -23,7 +23,7 @@ const gl=rd.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info');
 const gpu=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'tidak diketahui';
 const sc=new THREE.Scene();
 sc.fog=new THREE.Fog(0xcabfa8,30,95);
-const cam=new THREE.PerspectiveCamera(50,W/H,.1,300);
+const cam=new THREE.PerspectiveCamera(55,W/H,.1,300);
 // Langit gradasi biru pucat ke krem/peach hangat di horizon.
 (function(){
 const geo=new THREE.SphereGeometry(160,24,12),pos=geo.attributes.position,col=[];
@@ -495,7 +495,9 @@ lamp(streetSet,-9.5,13.6,duskBulbs);lamp(streetSet,9.5,13.6,duskBulbs);
 box(streetSet,2.7,0.14,1.45,0x2b9df4,0,1.12,12.9);
 for(const dx of[-1.15,1.15])for(const dz of[-0.55,0.55])
 box(streetSet,0.14,1.05,0.14,0x1d6fa8,dx,0.55,12.9+dz);
-for(const dx of[-0.95,0.95])box(streetSet,0.85,0.12,0.85,0xe84a6a,dx,0.52,14.35);
+for(const dx of[-0.8,0.8]){box(streetSet,0.85,0.12,0.85,0xe84a6a,dx,0.52,15.6);
+for(const lx of[-0.32,0.32])for(const lz of[-0.32,0.32])
+box(streetSet,0.1,0.46,0.1,0xb03050,dx+lx,0.25,15.6+lz);}
 for(const dx of[-0.65,0.65]){
 const glass=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.17,0.42,14),
 new THREE.MeshStandardMaterial({color:0xdff2fc,transparent:true,opacity:0.45,roughness:0.15}));
@@ -892,7 +894,7 @@ x.beginPath();x.moveTo(96,128);x.lineTo(140,170);x.lineTo(216,76);x.stroke();
 }
 const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
 const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-sp.scale.set(6.2,2.9,1);sp.renderOrder=20;sp.visible=false;sc.add(sp);
+sp.scale.set(2.4,1.1,1);sp.renderOrder=20;sp.visible=false;sc.add(sp);
 return sp;
 }
 const bubbleBesok=makeBubble('Besok, bro!');
@@ -1000,7 +1002,7 @@ x.shadowBlur=0;
 x.globalAlpha=1;capTex.needsUpdate=true;
 }
 // Kamera halus antar adegan.
-const camKeys=[[0,0,3.6,28.5,0,2.7],[8,0,3.4,25.5,0,2.7]];
+const camKeys=[[0,0,4.2,38,0,2.9],[8,0,4.0,34,0,2.9]];
 function camAt(t){
 let a=camKeys[0],b=camKeys[camKeys.length-1];
 for(let i=0;i<camKeys.length-1;i++)
@@ -1034,14 +1036,14 @@ teman.userData.angryEyes.visible=false;
 teman.userData.happyEyes.visible=true;
 teman.userData.mainMat.color.setHex(teman.userData.mainOrig);
 bubbleBesok.visible=true;
-bubbleBesok.position.set(0.7,5.6+Math.sin(t*3)*0.08,12.5);
+bubbleBesok.position.set(0,6+Math.sin(t*3)*0.08,12.5);
 const pb=0.6+0.4*sstep((t-0.3)/0.45);
-bubbleBesok.scale.set(3.5*pb,1.64*pb,1);
+bubbleBesok.scale.set(2.4*pb,1.1*pb,1);
 // Berdiri di tanah trotoar mengapit meja plastik warkop.
-penagih.position.set(-1.8,0.22+Math.abs(Math.sin(t*3))*0.08,12);
+penagih.position.set(-1.6,0.22+Math.abs(Math.sin(t*3))*0.08,12);
 penagih.rotation.set(0,0.35,0);penagih.scale.setScalar(1);
 animateChar(penagih,t,'point');
-teman.position.set(1.8,0.22,12);
+teman.position.set(1.6,0.22,12);
 teman.rotation.set(0,-0.35,0);teman.scale.setScalar(1);
 animateChar(teman,t,'wave');
 }
