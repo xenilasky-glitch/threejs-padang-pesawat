@@ -466,8 +466,8 @@ const duskBulbs=[];
 const streetSet=new THREE.Group();sc.add(streetSet);
 (function(){
 box(streetSet,56,0.22,4.6,0xb9b2a4,0,0.11,11.2); // trotoar
-box(streetSet,56,0.16,8.5,0x34373d,0,0.08,17.6); // aspal
-for(let i=-6;i<=6;i++)box(streetSet,2.2,0.05,0.28,0xf5f2e8,i*4.2,0.19,17.6);
+box(streetSet,56,0.16,14.5,0x34373d,0,0.08,20.6); // aspal sampai dekat kamera
+for(let i=-6;i<=6;i++){box(streetSet,2.2,0.05,0.28,0xf5f2e8,i*4.2,0.19,17.6);box(streetSet,2.2,0.05,0.28,0xf5f2e8,i*4.2+2.1,0.19,23.4);}
 for(let i=-8;i<=8;i++)box(streetSet,0.08,0.04,4.4,0x8f897c,i*3.2,0.24,11.2);
 // deret toko/warung di belakang trotoar
 const shops=[[-13,0xe8dcc4,'TOKO'],[-6.5,0xd9e6ee,'TOKO BUKU'],[0,0xf0c987,'WARUNG KOPI'],[6.5,0xe8b7a0,'BENGKEL'],[13,0xd6c6a8,'TOKO']];
@@ -1002,7 +1002,7 @@ x.shadowBlur=0;
 x.globalAlpha=1;capTex.needsUpdate=true;
 }
 // Kamera halus antar adegan.
-const camKeys=[[0,0,4.2,38,0,2.9],[8,0,4.0,34,0,2.9]];
+const camKeys=[[0,0,4.2,28,0,2.2],[8,0,4.0,28,0,2.2]];
 function camAt(t){
 let a=camKeys[0],b=camKeys[camKeys.length-1];
 for(let i=0;i<camKeys.length-1;i++)
@@ -1036,9 +1036,9 @@ teman.userData.angryEyes.visible=false;
 teman.userData.happyEyes.visible=true;
 teman.userData.mainMat.color.setHex(teman.userData.mainOrig);
 bubbleBesok.visible=true;
-bubbleBesok.position.set(0,6+Math.sin(t*3)*0.08,12.5);
+bubbleBesok.position.set(0,5.8+Math.sin(t*3)*0.08,12.5);
 const pb=0.6+0.4*sstep((t-0.3)/0.45);
-bubbleBesok.scale.set(2.4*pb,1.1*pb,1);
+bubbleBesok.scale.set(3.0*pb,1.35*pb,1);
 // Berdiri di tanah trotoar mengapit meja plastik warkop.
 penagih.position.set(-1.6,0.22+Math.abs(Math.sin(t*3))*0.08,12);
 penagih.rotation.set(0,0.35,0);penagih.scale.setScalar(1);
