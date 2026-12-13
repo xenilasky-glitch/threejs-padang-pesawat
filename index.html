@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Tes Three.js menara 4K v2</title></head><body>
+<html lang="id"><head><meta charset="utf-8"><title>Tes Three.js menara v5</title></head><body>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 import * as M from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
 (async()=>{
 document.title='TES JALAN';
 document.body.style.cssText='font-family:sans-serif;background:#101820;color:#fff';
-document.body.innerHTML='<h3>Tes Three.js menara 4K Ultra HD</h3><p id=s>Menyiapkan</p><canvas id=c width=2160 height=3840 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-menara-4k.mp4 style="color:#7f7"></a>';
+document.body.innerHTML='<h3>Tes Three.js menara v5 detail</h3><p id=s>Menyiapkan</p><canvas id=c width=1080 height=1920 style="width:270px;height:480px"></canvas><video id=v muted playsinline controls style="width:270px;height:480px;background:#000"></video><pre id=r>Belum jalan</pre><a id=d download=threejs-menara-v5.mp4 style="color:#7f7"></a>';
 const s=document.getElementById('s'),r=document.getElementById('r'),cv=document.getElementById('c');
 try{
 const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
 const M=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs');
-const W=2160,H=3840,FPS=30,N=90,DUR=N/FPS,t0=performance.now();
+const W=1080,H=1920,FPS=30,N=360,DUR=N/FPS,t0=performance.now();
 // Acak deterministik: seed tetap supaya render ulang selalu sama.
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
 const rand=mulberry32(20261212);
@@ -49,9 +49,9 @@ const tex=new THREE.CanvasTexture(c);
 const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
 glow.position.set(-40,42,-95);glow.scale.set(85,85,1);sc.add(glow);
 })();
-sc.add(new THREE.HemisphereLight(0xdff0ff,0x8a6c4e,1.0));
-sc.add(new THREE.AmbientLight(0xfff1dd,0.2));
-const sun=new THREE.DirectionalLight(0xffdfae,2.55);
+sc.add(new THREE.HemisphereLight(0xe8f2ff,0x9a7a58,1.15));
+sc.add(new THREE.AmbientLight(0xfff1dd,0.32));
+const sun=new THREE.DirectionalLight(0xffe3b8,2.25);
 sun.position.set(-24,30,13);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-26;sun.shadow.camera.right=26;
@@ -100,25 +100,31 @@ lines.instanceMatrix.needsUpdate=true;sc.add(lines);
 })();
 // Tekstur batu prosedural untuk badan menara: blok kasar cokelat-krem.
 function stoneTexture(){
-const c=document.createElement('canvas');c.width=256;c.height=256;
+const c=document.createElement('canvas');c.width=512;c.height=512;
 const x=c.getContext('2d');
-x.fillStyle='#a98f6f';x.fillRect(0,0,256,256);
+x.fillStyle='#a98f6f';x.fillRect(0,0,512,512);
 const tones=['#c0a37c','#8f7350','#cdb088','#7d6244','#b3946c','#9c7f5a'];
 let yy=0;
-while(yy<256){
-const hh=20+rand()*14;let xx=-rand()*30;
-while(xx<256){
-const ww=34+rand()*40;
+while(yy<512){
+const hh=34+rand()*26;let xx=-rand()*50;
+while(xx<512){
+const ww=56+rand()*72;
 x.fillStyle=tones[Math.floor(rand()*tones.length)];
 x.fillRect(xx+2,yy+2,ww-4,hh-4);
 x.fillStyle='rgba(255,240,214,0.13)';
 x.fillRect(xx+2,yy+2,ww-4,3);
+x.fillStyle='rgba(60,42,24,0.18)';
+x.fillRect(xx+2,yy+hh-7,ww-4,5);
+for(let n=0;n<26;n++){x.fillStyle=rand()<0.5?'rgba(70,50,30,0.16)':'rgba(255,244,220,0.14)';x.fillRect(xx+rand()*ww,yy+rand()*hh,2+rand()*5,1+rand()*3)}
 xx+=ww;
 }
 yy+=hh;
 }
+for(let n=0;n<46;n++){const gx=rand()*512,gy=rand()*512,gr=18+rand()*70;const g=x.createRadialGradient(gx,gy,2,gx,gy,gr);g.addColorStop(0,rand()<0.6?'rgba(74,54,34,0.20)':'rgba(255,240,214,0.16)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(gx,gy,gr,0,Math.PI*2);x.fill()}
+x.strokeStyle='rgba(52,38,24,0.35)';x.lineWidth=1.4;
+for(let n=0;n<26;n++){let px=rand()*512,py=rand()*512;x.beginPath();x.moveTo(px,py);for(let k=0;k<5;k++){px+=(rand()-0.5)*36;py+=rand()*26;x.lineTo(px,py)}x.stroke()}
 const tex=new THREE.CanvasTexture(c);
-tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(3,2.4);
+tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(3,2.4);tex.anisotropy=8;
 tex.colorSpace=THREE.SRGBColorSpace;
 return tex;
 }
@@ -229,14 +235,14 @@ ry:(rand()-0.5)*0.2,baseY:row.y,
 wall:[0xe8dcc4,0xd9b48f,0xe2d2b8,0xc98d64,0xd6c6a8,0xb8b0a2][Math.floor(rand()*6)],
 roofH:0.8+rand()*1.7,fg:true};
 buildings.push(b);
-x+=w+0.18+rand()*0.55;
+x+=w+0.05+rand()*0.28;
 }
 }
 // Kota padat kanan + latar belakang.
-for(let gx=0;gx<9;gx++)for(let gz=0;gz<10;gz++){
-const x=6.5+gx*3.4+(rand()-0.5)*1.4;
-const z=1-gz*3.6+(rand()-0.5)*1.4;
-if(rand()<0.16)continue;
+for(let gx=0;gx<11;gx++)for(let gz=0;gz<12;gz++){
+const x=6.2+gx*3.0+(rand()-0.5)*1.2;
+const z=1-gz*3.1+(rand()-0.5)*1.2;
+if(rand()<0.07)continue;
 addBuilding(x,z,2.1+rand()*1.9,2.4+rand()*7-gz*0.22,2.1+rand()*1.7,(rand()-0.5)*0.28);
 }
 // Tepi pantai kiri: bangunan rendah jarang di sepanjang garis pantai,
@@ -325,13 +331,13 @@ if(rand2()<0.32&&topY>4.6)detailBoxes.push([b.x+(rand2()-0.5)*b.w*0.45,topY-4.35
 detailBoxes.push([b.x+(rand2()-0.5)*b.w*0.5,baseY+b.h+b.roofH*0.7,b.z,b.ry,0.4,0.9,0.4,0x93755e]);
 }
 if(!b.far&&baseY+b.h>2.2){
-const cols=Math.max(1,Math.floor(b.w/(b.fg?0.85:1.05)));
+const cols=Math.max(1,Math.floor(b.w/(b.fg?0.72:0.9)));
 const rowsW=b.fg?4:Math.max(1,Math.floor(b.h/2.1));
 for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rowsW;cy++){
-if(rand()<(b.fg?0.2:0.45))continue;
+if(rand()<(b.fg?0.12:0.3))continue;
 const wy=baseY+b.h-1.25-cy*(b.fg?1.55:1.85)+(b.fg?(rand2()-0.5)*0.18:0);
 if(wy<(b.fg?-3.2:0.7))continue;
-winList.push([b.x-b.w/2+(cx+0.5)*(b.w/cols)+(b.fg?(rand2()-0.5)*0.12:0),wy,b.z+b.d/2+0.04,b.ry,b.fg&&rand2()<0.18?1:0,b.fg?1.15:1]);
+winList.push([b.x-b.w/2+(cx+0.5)*(b.w/cols)+(b.fg?(rand2()-0.5)*0.12:0),wy,b.z+b.d/2+0.04,b.ry,rand2()<(b.fg?0.3:0.16)?1:0,b.fg?1.15:1]);
 }
 }
 }
@@ -485,8 +491,8 @@ cam.lookAt(0,12.3,0);
 }
 // Encoder WebCodecs + muxer MP4, pola sama seperti tes kubus.
 let cfg=null;
-for(const codec of['avc1.640034','avc1.640033','avc1.640028','avc1.4d4028','avc1.42001f']){
-const c={codec:codec,width:W,height:H,bitrate:20000000,framerate:FPS,latencyMode:'quality',hardwareAcceleration:'prefer-software',avc:{format:'avc'}};
+for(const codec of['avc1.640028','avc1.4d4028','avc1.42001f']){
+const c={codec:codec,width:W,height:H,bitrate:12000000,framerate:FPS,latencyMode:'quality',avc:{format:'avc'}};
 const sup=await VideoEncoder.isConfigSupported(c);if(sup.supported){cfg=sup.config;break}}
 if(!cfg)throw new Error('Encoder H.264 tidak didukung');
 const mux=new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
@@ -503,7 +509,7 @@ rd.render(overlay,overlayCam);
 while(enc.encodeQueueSize>4)await new Promise(x=>setTimeout(x,5));
 const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});
 enc.encode(f,{keyFrame:i===0});f.close();ms.push(performance.now()-st);
-s.textContent='Frame '+(i+1)+'/'+N;if(err)throw err;await new Promise(x=>setTimeout(x,0))}
+s.textContent='Frame '+(i+1)+'/'+N;if(err)throw err}
 await enc.flush();enc.close();if(err)throw err;mux.finalize();
 const blob=new Blob([mux.target.buffer],{type:'video/mp4'}),url=URL.createObjectURL(blob);
 const v=document.getElementById('v');v.src=url;
