@@ -26,7 +26,7 @@ rd.setSize(W,H,false);rd.setPixelRatio(1);rd.shadowMap.enabled=true;rd.shadowMap
 rd.autoClear=false;rd.outputColorSpace=THREE.SRGBColorSpace;rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=1.15;
 const gpu=rd.getContext().getParameter(rd.getContext().VERSION);
 const sc=new THREE.Scene();sc.background=new THREE.Color(0x101a38);sc.fog=new THREE.Fog(0x16224a,34,85);
-const cam=new THREE.PerspectiveCamera(46,W/H,0.1,200);
+const cam=new THREE.PerspectiveCamera(54,W/H,0.1,200);
 // cahaya malam hangat
 sc.add(new THREE.HemisphereLight(0x8fb4ff,0x2a2038,0.85));
 sc.add(new THREE.AmbientLight(0xffe0b8,0.35));
@@ -119,19 +119,28 @@ shoe.position.set(sx*0.17,0.05,0.07);shoe.scale.set(1,0.55,1.5);g.add(shoe)}
 g.traverse(m=>{if(m.isMesh)m.castShadow=true});
 return {g,head,armL,armR,eL,eR,mouth,hair}}
 const salman=chibi({hair:0x1c1c26,cloth:0x1f7a8c,accent:0xf2b544,pants:0x2c3e63,spike:true});
-salman.g.position.set(-1.7,0,1.6);sc.add(salman.g);
+salman.g.position.set(-1.9,0,0.2);salman.g.scale.setScalar(0.92);sc.add(salman.g);
 const nisa=chibi({hair:0x4a2c18,cloth:0xe9b949,accent:0xd94f6a,pants:0x974727,bun:true});
-nisa.g.position.set(0.1,0,2.0);sc.add(nisa.g);
+nisa.g.position.set(0.1,0,0.55);nisa.g.scale.setScalar(0.92);sc.add(nisa.g);
 const prof=chibi({hair:0xe8e8e8,cloth:0xf0f0ea,accent:0x3d6f9e,pants:0x444455,glasses:true});
-prof.g.position.set(1.85,0,1.6);sc.add(prof.g);
+prof.g.position.set(2.05,0,0.2);prof.g.scale.setScalar(0.92);sc.add(prof.g);
 // Bumi + matahari mini + orbit
-const earthG=new THREE.Group();earthG.position.set(0,5.6,-1.5);sc.add(earthG);
-const earth=new THREE.Mesh(new THREE.SphereGeometry(1.05,28,20),new THREE.MeshLambertMaterial({color:0x2e7fc2,emissive:0x0a2c4a}));
+const earthG=new THREE.Group();earthG.position.set(-2.1,6.3,-1.5);sc.add(earthG);
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1.05,32,24),new THREE.MeshLambertMaterial({color:0x2e7fc2,emissive:0x0a2c4a}));
 earthG.add(earth);
-const landMat=new THREE.MeshLambertMaterial({color:0x3fae5a});
-for(let i=0;i<7;i++){const a=rnd()*6.28,b=(rnd()-0.5)*1.8;
-const blob=new THREE.Mesh(new THREE.SphereGeometry(0.28+rnd()*0.22,12,8),landMat);
-blob.position.set(Math.cos(a)*Math.cos(b)*1.0,Math.sin(b)*1.0,Math.sin(a)*Math.cos(b)*1.0);blob.scale.set(1,0.55,1);earth.add(blob)}
+const landMats=[0x3fae5a,0x57b368,0x8fbf6a,0xc9b06a].map(c=>new THREE.MeshLambertMaterial({color:c}));
+for(let i=0;i<11;i++){const a=rnd()*6.28,b=(rnd()-0.5)*1.7;
+const dir=new THREE.Vector3(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));
+const blob=new THREE.Mesh(new THREE.SphereGeometry(0.20+rnd()*0.20,14,10),landMats[i%4]);
+blob.position.copy(dir).multiplyScalar(0.99);
+blob.lookAt(dir.clone().multiplyScalar(2));blob.scale.set(1.25,0.8,0.28);earth.add(blob)}
+for(const sy of[-1,1]){const cap=new THREE.Mesh(new THREE.SphereGeometry(0.42,16,10),new THREE.MeshLambertMaterial({color:0xf4f8ff}));
+cap.position.y=sy*0.96;cap.scale.set(1,0.32,1);earth.add(cap)}
+const cloudMat=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.85});
+for(let i=0;i<8;i++){const a=rnd()*6.28,b=(rnd()-0.5)*1.9;
+const dir=new THREE.Vector3(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));
+const cl=new THREE.Mesh(new THREE.SphereGeometry(0.16+rnd()*0.14,12,8),cloudMat);
+cl.position.copy(dir).multiplyScalar(1.06);cl.lookAt(dir.clone().multiplyScalar(2));cl.scale.set(1.8,0.55,0.25);earth.add(cl)}
 const sunBall=new THREE.Mesh(new THREE.SphereGeometry(0.42,18,12),new THREE.MeshBasicMaterial({color:0xffd166}));
 sunBall.position.set(3.1,0.7,0);earthG.add(sunBall);
 const sunGlow=glowSprite('rgba(255,190,80,0.6)',3.4,0.9);sunGlow.position.copy(sunBall.position);earthG.add(sunGlow);
@@ -179,14 +188,26 @@ const CAPTIONS=[
 [44.3,47.4,'3 ... 2 ... 1 ...'],
 [47.4,55,'SELAMAT TAHUN BARU!\nWaktu tidak mundur. Kita diberi satu detik ekstra.']];
 let lastCap='';
+function wrapLine(txt,maxW){const words=txt.split(' ');const out=[];let cur='';
+for(const w of words){const test=cur?cur+' '+w:w;
+if(sg.measureText(test).width>maxW&&cur){out.push(cur);cur=w}else cur=test}
+if(cur)out.push(cur);return out}
 function drawCaption(t){const c=CAPTIONS.find(c=>t>=c[0]&&t<c[1]);const txt=c?c[2]:'';
 if(txt===lastCap)return;lastCap=txt;sg.clearRect(0,0,1080,1920);if(!txt){subTex.needsUpdate=true;return}
-const big=t>=44.3;sg.font='bold '+(big?92:54)+'px sans-serif';sg.textAlign='center';
-const lines=txt.split('\n');const bh=lines.length*(big?116:74)+44;
-sg.fillStyle='rgba(8,10,26,0.62)';const bw=980;
-sg.beginPath();sg.roundRect(540-bw/2,1920-150-bh,bw,bh,36);sg.fill();
+const big=t>=47.4,count=t>=44.3&&t<47.4;sg.textAlign='center';
+const rows=[];
+txt.split('\n').forEach((ln,idx)=>{
+let size=count?120:(big?(idx===0?70:44):50);
+sg.font='bold '+size+'px sans-serif';
+while(sg.measureText(ln).width>880&&size>30){size-=4;sg.font='bold '+size+'px sans-serif'}
+for(const wln of wrapLine(ln,880))rows.push({txt:wln,size:size})});
+const lineH=rows.map(r=>r.size*1.28);
+const bh=lineH.reduce((a,b)=>a+b,0)+52;
+sg.fillStyle='rgba(8,10,26,0.62)';const bw=960;
+sg.beginPath();sg.roundRect(540-bw/2,1920-110-bh,bw,bh,36);sg.fill();
 sg.fillStyle='#ffffff';sg.shadowColor='rgba(0,0,0,0.8)';sg.shadowBlur=8;
-lines.forEach((ln,i)=>sg.fillText(ln,540,1920-150-bh+78+i*(big?116:74)));
+let y=1920-110-bh+26;
+rows.forEach((row,i)=>{y+=lineH[i];sg.font='bold '+row.size+'px sans-serif';sg.fillText(row.txt,540,y-row.size*0.28)});
 subTex.needsUpdate=true}
 // easing & spring
 const clamp01=x=>Math.max(0,Math.min(1,x));
@@ -200,19 +221,19 @@ return [lerp(a[1],b[1],u),lerp(a[2],b[2],u),lerp(a[3],b[3],u),lerp(a[4],b[4],u),
 const l=keys[keys.length-1];return l.slice(1)}
 const CAMKEYS=[
 // t, x,y,z, lookX,lookY,lookZ
-[0,   7.5,17.5,13.5, 0,9.2,-5],
-[3.4, 2.6,6.2,13.5,  0,4.6,-3],
-[9.8,-3.4,4.4,12.5,  0,3.4,-2],
-[16,  4.6,6.8,12.0,  0,5.2,-2.5],
-[23, -4.8,5.4,12.5,  0,5.6,-3],
-[29,  3.6,8.6,13.0,  0,8.2,-4],
-[35.6,-2.8,4.2,11.5, 0,3.2,-2],
-[44.3,0,4.6,13.5,    0,4.8,-3.5],
-[50,  0,7.5,17.5,    0,7.6,-5],
-[55,  0,8.6,19.5,    0,8.0,-5]];
+[0,   8.5,18.5,16.5, 0,8.6,-5],
+[3.4, 2.8,5.6,16.5,  0,3.9,-3],
+[9.8,-3.6,4.6,15.5,  0,3.6,-2],
+[16,  4.8,6.6,15.0,  0,4.6,-2.5],
+[23, -5.0,5.6,15.5,  0,4.8,-3],
+[29,  3.8,8.2,16.0,  0,7.2,-4],
+[35.6,-3.0,4.4,14.5, 0,3.4,-2],
+[44.3,0,4.8,16.5,    0,4.2,-3.5],
+[50,  0,7.0,20.5,    0,5.9,-5],
+[55,  0,8.0,22.5,    0,6.3,-5]];
 function poseChar(c,t,phase,opts){const bob=Math.sin(t*2.1+phase)*0.045;
 c.g.position.y=bob+(opts.jump||0);
-const sq=opts.squash||0;c.g.scale.set(1+sq*0.16,1-sq*0.20,1+sq*0.16);
+const sq=opts.squash||0;c.g.scale.set(0.92*(1+sq*0.16),0.92*(1-sq*0.20),0.92*(1+sq*0.16));
 c.head.rotation.z=Math.sin(t*1.4+phase)*0.05+(opts.headTilt||0);
 c.head.rotation.y=(opts.lookY||0)+Math.sin(t*0.7+phase)*0.06;
 const lag=Math.sin(t*2.1+phase-0.55)*0.10;
@@ -236,7 +257,7 @@ const pu=1+Math.sin(t*3+ph)*0.14;m.scale.setScalar(pu)});
 // Bumi muncul spring 9.8, hilang 23
 const eu=spring((t-9.8)/1.6)*(1-smooth((t-22.2)/0.8));
 earthG.visible=eu>0.02;earthG.scale.setScalar(Math.max(0.001,eu));
-earthG.position.y=5.6+Math.sin(t*1.3)*0.22;
+earthG.position.y=6.3+Math.sin(t*1.3)*0.22;
 earth.rotation.y=t*0.55;
 const orbA=(t-9.8)*0.5;earth.position.set(Math.cos(orbA)*0.0,0,0);
 sunBall.position.set(Math.cos(orbA)*3.1,Math.sin(orbA)*0.75,Math.sin(orbA)*1.15);
